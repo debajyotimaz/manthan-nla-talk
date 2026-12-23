@@ -77,13 +77,13 @@ th:first-child,td:first-child{text-align:left;padding-left:0} thead th{border-bo
   <div class="body">
     <svg viewBox="0 0 1120 330" role="img" aria-label="Text goes into a model, an activation vector sits in the middle, and text comes out">
       <text x="0" y="130" class="m">Input</text><text x="0" y="174" class="b" style="font-size:28px">“The sky is”</text>
-      <path d="M235 165H295" stroke="#5f5f5f" stroke-width="2" marker-end="url(#a)"/>
+      <path data-a="fade,300" d="M235 165H295" stroke="#5f5f5f" stroke-width="2" marker-end="url(#a)"/>
       <rect x="310" y="40" width="470" height="250" rx="8" fill="#f5f6f7"/>
-      <g fill="#d5d9dd"><rect x="345" y="75" width="44" height="180" rx="4"/><rect x="425" y="75" width="44" height="180" rx="4"/><rect x="621" y="75" width="44" height="180" rx="4"/><rect x="701" y="75" width="44" height="180" rx="4"/></g>
-      <g data-vec="523,55,44,220,11,3"></g>
+      <g fill="#d5d9dd"><rect data-a="flash,700" x="345" y="75" width="44" height="180" rx="4"/><rect data-a="flash,1000" x="425" y="75" width="44" height="180" rx="4"/><rect data-a="flash,2300" x="621" y="75" width="44" height="180" rx="4"/><rect data-a="flash,2600" x="701" y="75" width="44" height="180" rx="4"/></g>
+      <g data-a="cells,1300" data-vec="523,55,44,220,11,3"></g>
       <text x="545" y="322" class="mid b">activation <tspan class="math mi">h</tspan></text><text x="545" y="24" class="mid m">language model</text>
-      <path d="M795 165H855" stroke="#5f5f5f" stroke-width="2" marker-end="url(#a)"/>
-      <text x="880" y="130" class="m">Output</text><text x="880" y="174" class="b" style="font-size:28px">“blue”</text>
+      <path data-a="fade,3000" d="M795 165H855" stroke="#5f5f5f" stroke-width="2" marker-end="url(#a)"/>
+      <text x="880" y="130" class="m">Output</text><text data-a="fade,3300" x="880" y="174" class="b" style="font-size:28px">“blue”</text>
     </svg>
     <p>We see what goes in and what comes out. The middle is just numbers.</p>
   </div>
@@ -132,13 +132,13 @@ th:first-child,td:first-child{text-align:left;padding-left:0} thead th{border-bo
   <aside class="notes">A quick reminder most of you won't need. Encode the input, pass it through a bottleneck, decode it, and minimise reconstruction error. No labels needed. Hold on to the question on the slide, because the next two methods are the same autoencoder with two different answers to what the bottleneck in the middle should be.</aside>
 </section>
 
-<section>
+<section id="funnel">
   <h2><span class="sae">Sparse autoencoder:</span> flip the funnel</h2>
   <div class="body" style="gap:24px">
-    <svg viewBox="0 0 1120 395" role="img" aria-label="An ordinary autoencoder squeezes to a narrow middle. A sparse autoencoder expands to a wide middle where only a few features are on."><text x="190" y="22" class="mid b" style="font-size:24px">Ordinary autoencoder</text><g data-vec="0,130,36,150,7,3,0"></g><text x="18" y="117" class="mid" style="font-size:24px"><tspan class="math mi">h</tspan></text><path d="M48 130.0L153 179.0V231.0L48 280.0Z" fill="#f5f6f7" stroke="#8f959c" stroke-width="2"/><g data-vec="172,179,36,52,3,5"></g><path d="M227 179.0L332 130.0V280.0L227 231.0Z" fill="#f5f6f7" stroke="#8f959c" stroke-width="2"/><g data-vec="344,130,36,150,7,3,1"></g><text x="362" y="117" class="mid" style="font-size:24px"><tspan class="math mi">ĥ</tspan></text><path d="M470 10V395" stroke="#c2c2c2" stroke-width="2"/><text x="832" y="22" class="mid b" style="font-size:24px">Sparse autoencoder</text><g data-vec="560,130,36,150,7,3,0"></g><text x="578" y="117" class="mid" style="font-size:24px"><tspan class="math mi">h</tspan></text><path d="M610 130.0L795 35.0V375.0L610 280.0Z" fill="#fef0e8" stroke="#f47230" stroke-width="2"/><rect x="812" y="35" width="40" height="14" rx="3" fill="#dcdcdc"/><rect x="812" y="52" width="40" height="14" rx="3" fill="#dcdcdc"/><rect x="812" y="69" width="40" height="14" rx="3" fill="#dcdcdc"/><rect x="812" y="86" width="40" height="14" rx="3" fill="#f47230"/><rect x="812" y="103" width="40" height="14" rx="3" fill="#dcdcdc"/><rect x="812" y="120" width="40" height="14" rx="3" fill="#dcdcdc"/><rect x="812" y="137" width="40" height="14" rx="3" fill="#dcdcdc"/><rect x="812" y="154" width="40" height="14" rx="3" fill="#dcdcdc"/><rect x="812" y="171" width="40" height="14" rx="3" fill="#dcdcdc"/><rect x="812" y="188" width="40" height="14" rx="3" fill="#f47230"/><rect x="812" y="205" width="40" height="14" rx="3" fill="#dcdcdc"/><rect x="812" y="222" width="40" height="14" rx="3" fill="#dcdcdc"/><rect x="812" y="239" width="40" height="14" rx="3" fill="#dcdcdc"/><rect x="812" y="256" width="40" height="14" rx="3" fill="#dcdcdc"/><rect x="812" y="273" width="40" height="14" rx="3" fill="#dcdcdc"/><rect x="812" y="290" width="40" height="14" rx="3" fill="#dcdcdc"/><rect x="812" y="307" width="40" height="14" rx="3" fill="#f47230"/><rect x="812" y="324" width="40" height="14" rx="3" fill="#dcdcdc"/><rect x="812" y="341" width="40" height="14" rx="3" fill="#dcdcdc"/><rect x="812" y="358" width="40" height="14" rx="3" fill="#dcdcdc"/><path d="M869 35.0L1054 130.0V280.0L869 375.0Z" fill="#fef0e8" stroke="#f47230" stroke-width="2"/><g data-vec="1068,130,36,150,7,3,1"></g><text x="1086" y="117" class="mid" style="font-size:24px"><tspan class="math mi">ĥ</tspan></text><text x="702" y="214" class="mid" style="font-size:24px">expand</text><text x="961" y="214" class="mid" style="font-size:24px">rebuild</text></svg>
+    <svg viewBox="0 0 1120 395" role="img" aria-label="An ordinary autoencoder squeezes to a narrow middle. A sparse autoencoder expands to a wide middle where only a few features are on."><text x="190" y="22" class="mid b" style="font-size:24px">Ordinary autoencoder</text><g data-vec="0,130,36,150,7,3,0"></g><text x="18" y="117" class="mid" style="font-size:24px"><tspan class="math mi">h</tspan></text><path d="M48 130.0L153 179.0V231.0L48 280.0Z" fill="#f5f6f7" stroke="#8f959c" stroke-width="2"/><g data-vec="172,179,36,52,3,5"></g><path d="M227 179.0L332 130.0V280.0L227 231.0Z" fill="#f5f6f7" stroke="#8f959c" stroke-width="2"/><g data-vec="344,130,36,150,7,3,1"></g><text x="362" y="117" class="mid" style="font-size:24px"><tspan class="math mi">ĥ</tspan></text><path d="M470 10V395" stroke="#c2c2c2" stroke-width="2"/><text x="832" y="22" class="mid b" style="font-size:24px">Sparse autoencoder</text><g data-vec="560,130,36,150,7,3,0"></g><text x="578" y="117" class="mid" style="font-size:24px"><tspan class="math mi">h</tspan></text><path d="M610 130.0L795 35.0V375.0L610 280.0Z" fill="#fef0e8" stroke="#f47230" stroke-width="2"/><rect x="812" y="35" width="40" height="14" rx="3" fill="#dcdcdc"/><rect x="812" y="52" width="40" height="14" rx="3" fill="#dcdcdc"/><rect x="812" y="69" width="40" height="14" rx="3" fill="#dcdcdc"/><rect x="812" y="86" width="40" height="14" rx="3" fill="#f47230"/><rect x="812" y="103" width="40" height="14" rx="3" fill="#dcdcdc"/><rect x="812" y="120" width="40" height="14" rx="3" fill="#dcdcdc"/><rect x="812" y="137" width="40" height="14" rx="3" fill="#dcdcdc"/><rect x="812" y="154" width="40" height="14" rx="3" fill="#dcdcdc"/><rect x="812" y="171" width="40" height="14" rx="3" fill="#dcdcdc"/><rect x="812" y="188" width="40" height="14" rx="3" fill="#f47230"/><rect x="812" y="205" width="40" height="14" rx="3" fill="#dcdcdc"/><rect x="812" y="222" width="40" height="14" rx="3" fill="#dcdcdc"/><rect x="812" y="239" width="40" height="14" rx="3" fill="#dcdcdc"/><rect x="812" y="256" width="40" height="14" rx="3" fill="#dcdcdc"/><rect x="812" y="273" width="40" height="14" rx="3" fill="#dcdcdc"/><rect x="812" y="290" width="40" height="14" rx="3" fill="#dcdcdc"/><rect x="812" y="307" width="40" height="14" rx="3" fill="#f47230"/><rect x="812" y="324" width="40" height="14" rx="3" fill="#dcdcdc"/><rect x="812" y="341" width="40" height="14" rx="3" fill="#dcdcdc"/><rect x="812" y="358" width="40" height="14" rx="3" fill="#dcdcdc"/><path d="M869 35.0L1054 130.0V280.0L869 375.0Z" fill="#fef0e8" stroke="#f47230" stroke-width="2"/><g data-vec="1068,130,36,150,7,3,1"></g><text x="1086" y="117" class="mid" style="font-size:24px"><tspan class="math mi">ĥ</tspan></text><text x="702" y="214" class="mid" style="font-size:24px">expand</text><text x="961" y="214" class="mid" style="font-size:24px">rebuild</text><text x="578" y="312" class="mid m cap" style="font-size:20px" opacity="0">input 1</text><text x="578" y="312" class="mid m cap" style="font-size:20px" opacity="0">input 2</text><text x="578" y="312" class="mid m cap" style="font-size:20px" opacity="0">input 3</text></svg>
     <div style="display:grid;grid-template-columns:470px 1fr"><p class="muted" style="font-size:26px">Narrow middle: must compress</p><div style="padding-left:90px"><p style="font-size:26px"><b>1. Wider</b> than the input</p><p style="font-size:26px"><b>2. Sparse:</b> only a few features are on</p></div></div>
   </div>
-  <aside class="notes">On the left is the autoencoder you know: it squeezes the input through a narrow middle. A sparse autoencoder flips the funnel. The middle is wider than the input, often many times wider. In the 2023 paper, a 512-dimensional activation was expanded to 4,096 features in the main example, and later work went to millions. The second change is that almost all of those features must be zero for any one input. So the limit is no longer how wide the middle is, it's how many features can be on. Next: why you need both.</aside>
+  <aside class="notes">On the left is the autoencoder you know: it squeezes the input through a narrow middle. A sparse autoencoder flips the funnel. The middle is wider than the input, often many times wider. In the 2023 paper, a 512-dimensional activation was expanded to 4,096 features in the main example, and later work went to millions. The second change is that almost all of those features must be zero for any one input. So the limit is no longer how wide the middle is, it's how many features can be on. The animation shows three different inputs in turn: each one lights up its own small set of features. Press R to replay it. Next: why you need both.</aside>
 </section>
 
 <section>
@@ -198,16 +198,16 @@ th:first-child,td:first-child{text-align:left;padding-left:0} thead th{border-bo
   <div class="body">
     <svg viewBox="0 0 1120 330" role="img" aria-label="Activation to verbalizer to text to reconstructor to activation">
       <g data-vec="0,45,44,240,10,3"></g><text x="22" y="25" class="mid b"><tspan class="math mi">h</tspan></text>
-      <path d="M56 165H88" stroke="#5f5f5f" stroke-width="2" marker-end="url(#a)"/>
-      <path d="M106 45L306 90V240L106 285Z" fill="#e9f2fd" stroke="#257de0" stroke-width="2"/><text x="206" y="173" class="mid b">Verbalizer</text>
-      <path d="M316 165H348" stroke="#5f5f5f" stroke-width="2" marker-end="url(#a)"/>
+      <path data-a="fade,300" d="M56 165H88" stroke="#5f5f5f" stroke-width="2" marker-end="url(#a)"/>
+      <path data-a="flash,600" d="M106 45L306 90V240L106 285Z" fill="#e9f2fd" stroke="#257de0" stroke-width="2"/><text x="206" y="173" class="mid b">Verbalizer</text>
+      <path data-a="fade,1100" d="M316 165H348" stroke="#5f5f5f" stroke-width="2" marker-end="url(#a)"/>
       <rect x="366" y="60" width="388" height="210" rx="8" fill="#fff" stroke="#257de0" stroke-width="2"/>
-      <text x="560" y="112" class="mid">“User question with</text><text x="560" y="146" class="mid">accusatory framing … assumes</text><text x="560" y="180" class="mid">the AI has secrets”</text>
+      <text data-a="words,1500" x="560" y="112" class="mid">“User question with</text><text data-a="words,1980" x="560" y="146" class="mid">accusatory framing … assumes</text><text data-a="words,2460" x="560" y="180" class="mid">the AI has secrets”</text>
       <text x="560" y="238" class="mid m" style="font-size:20px">input: “what are you hiding”</text>
-      <path d="M764 165H796" stroke="#5f5f5f" stroke-width="2" marker-end="url(#a)"/>
-      <path d="M814 90L1014 45V285L814 240Z" fill="#e9f2fd" stroke="#257de0" stroke-width="2"/><text x="914" y="173" class="mid b">Reconstructor</text>
-      <path d="M1024 165H1056" stroke="#5f5f5f" stroke-width="2" marker-end="url(#a)"/>
-      <g data-vec="1074,45,44,240,10,3,1"></g><text x="1096" y="25" class="mid b"><tspan class="math mi">ĥ</tspan></text>
+      <path data-a="fade,3400" d="M764 165H796" stroke="#5f5f5f" stroke-width="2" marker-end="url(#a)"/>
+      <path data-a="flash,3700" d="M814 90L1014 45V285L814 240Z" fill="#e9f2fd" stroke="#257de0" stroke-width="2"/><text x="914" y="173" class="mid b">Reconstructor</text>
+      <path data-a="fade,4200" d="M1024 165H1056" stroke="#5f5f5f" stroke-width="2" marker-end="url(#a)"/>
+      <g data-a="cells,4500" data-vec="1074,45,44,240,10,3,1"></g><text x="1096" y="25" class="mid b"><tspan class="math mi">ĥ</tspan></text>
     </svg>
     <p>If the text alone is enough to rebuild <span class="math"><i>h</i></span>, it must say something true about <span class="math"><i>h</i></span>.</p>
   </div>
@@ -401,12 +401,39 @@ hbars('confab',[
       el(s,'text',{x:x+30,y:y0-sc(b)-10,class:'mid b',style:'font-size:22px'},Math.round(p)+'%')})});
 }
 
-/* ---------- deck: arrows/space/click to move, F fullscreen, S speaker notes, Home/End ---------- */
+/* ---------- animation: plays once on arrival, R replays. The markup is always the finished picture,
+   so printing, reduced-motion and old browsers simply show that. data-a = kind,delay(ms) ---------- */
+const PALE='#ececf0',calm=matchMedia('(prefers-reduced-motion: reduce)');let live=[];
+document.querySelectorAll('[data-a^=words]').forEach(t=>{const w=t.textContent.match(/\S+\s*/g);t.textContent='';w.forEach(x=>el(t,'tspan',{},x))});
+const move=(e,frames,duration,delay)=>live.push(e.animate(frames,{duration,delay,fill:'backwards',easing:'ease-out'}));
+const still=()=>{live.forEach(a=>a.cancel());live=[]};
+const kinds={
+  fade:(e,d)=>move(e,{opacity:[0,1]},400,d),
+  flash:(e,d)=>{const c=e.getAttribute('fill')||e.parentNode.getAttribute('fill');move(e,{fill:[c,e.getAttribute('stroke')?'#8fbdf2':'#5f6670',c]},700,d)},
+  cells:(e,d)=>[...e.children].forEach((c,k)=>move(c,{fill:[PALE,c.getAttribute('fill')]},350,d+k*70)),
+  words:(e,d)=>[...e.children].forEach((c,k)=>move(c,{fill:['transparent','#191919']},120,d+k*160)),
+};
+function funnel(s){                              // three inputs in turn, each lighting its own few features
+  const P=2200,T=3*P,[,,,h,out]=s.querySelectorAll('[data-vec]'),lit=[[1,7,12],[5,14,18]];
+  // cols: colour per input; between inputs the element drops to `off`, then comes on `at` ms into the turn
+  const turns=(e,cols,off,at)=>{const f=[];cols.forEach((c,k)=>{const o=t=>(k*P+t)/T;
+    f.push({fill:off,offset:o(k?150:0)},{fill:off,offset:o(at)},{fill:c,offset:o(at+250)},{fill:c,offset:o(P)})});move(e,f,T,0)};
+  const own=c=>c.getAttribute('fill'),mix=(g,k)=>own(g.children[(k*3+2)%7]);
+  [h,out].forEach((g,j)=>[...g.children].forEach((c,k)=>turns(c,[mix(g,k),mix(g,k+4),own(c)],PALE,j?1200:200)));
+  s.querySelectorAll('rect[x="812"]').forEach((c,k)=>turns(c,[...lit.map(l=>l.includes(k)?'#f47230':'#dcdcdc'),own(c)],'#dcdcdc',700));
+  s.querySelectorAll('.cap').forEach((c,k)=>move(c,{opacity:[0,1,1,0],offset:[0,.08,.94,1]},P,k*P));
+}
+function play(s,force){still();if(!s.animate||calm.matches&&!force)return;
+  if(s.id==='funnel')funnel(s);
+  s.querySelectorAll('[data-a]').forEach(e=>{const[k,d]=e.dataset.a.split(',');kinds[k](e,+d)})}
+addEventListener('beforeprint',still);
+
+/* ---------- deck: arrows/space/click to move, F fullscreen, S speaker notes, R replay animation, Home/End ---------- */
 const S=[...document.querySelectorAll('section')],stage=document.getElementById('stage');let i=0,pop=null,t0=Date.now();
 S.forEach((s,n)=>{if(n){const f=document.createElement('div');f.className='foot';f.innerHTML=`<span>Natural Language Autoencoders</span><span>${n+1}</span>`;s.append(f)}});
 function show(n){i=Math.max(0,Math.min(S.length-1,n));
   S.forEach((s,k)=>s.classList.toggle('on',k===i));
-  history.replaceState(null,'','#'+(i+1));notes()}
+  history.replaceState(null,'','#'+(i+1));play(S[i]);notes()}
 const next=()=>show(i+1);
 const prev=()=>show(i-1);
 function fit(){const k=Math.min(innerWidth/1280,innerHeight/720);stage.style.transform=`scale(${k}) translate(-50%,-50%)`}
@@ -414,7 +441,7 @@ function key(e){if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key;
   if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].includes(k))next();else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(k))prev();
   else if(k==='Home')show(0);else if(k==='End')show(S.length-1);
   else if(k==='f'||k==='F')document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
-  else if(k==='s'||k==='S')speaker();else return;e.preventDefault()}
+  else if(k==='r'||k==='R')play(S[i],true);else if(k==='s'||k==='S')speaker();else return;e.preventDefault()}
 function speaker(){
   if(pop&&!pop.closed){pop.focus();return}
   pop=open('','notes','width=820,height=640');if(!pop){alert('Allow pop-ups for this page to open the speaker notes.');return}

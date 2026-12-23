@@ -14,6 +14,7 @@ Open `index.html` in a browser. It is one file and works offline.
 | ← | Previous slide |
 | F | Full screen |
 | S | Speaker notes and timer in a second window (allow pop-ups) |
+| R | Replay the animation (slides 2, 6 and 12; each also plays once when you arrive) |
 | Home / End | First / last slide |
 
 To make a PDF, print from the browser (Chrome: Save as PDF, background graphics on).
