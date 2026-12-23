@@ -93,7 +93,7 @@ th:first-child,td:first-child{text-align:left;padding-left:0} thead th{border-bo
 </section>
 
 <section>
-  <h2>Models pack in more concepts than they have neurons</h2>
+  <h2>Superposition: more concepts than neurons</h2>
   <div class="body">
     <div class="row" style="align-items:center">
       <svg viewBox="0 0 480 380" role="img" aria-label="Five concept directions sharing a two-dimensional space">
@@ -102,10 +102,10 @@ th:first-child,td:first-child{text-align:left;padding-left:0} thead th{border-bo
         <g stroke="#f47230" stroke-width="5" stroke-linecap="round"><path d="M240 200L383 154"/><path d="M240 200L240 56"/><path d="M240 200L97 154"/><path d="M240 200L152 321"/><path d="M240 200L328 321"/></g>
         <g fill="#f47230"><circle cx="383" cy="154" r="8"/><circle cx="240" cy="56" r="8"/><circle cx="97" cy="154" r="8"/><circle cx="152" cy="321" r="8"/><circle cx="328" cy="321" r="8"/></g>
       </svg>
-      <div><p class="punch">2 neurons, 5 concepts</p><p style="margin-top:20px">Each concept is a <b>direction</b>, not a neuron.</p><p style="margin-top:20px">It works because only a few concepts are active at once.</p></div>
+      <div><p class="punch">2 neurons, 5 concepts</p><p style="margin-top:20px">Each concept is a <b>direction</b>, not a neuron.</p><p style="margin-top:20px">It works because only a few concepts are active at once.</p><p class="muted" style="margin-top:28px;font-size:20px">The “superposition hypothesis” (Elhage et al., 2022)</p></div>
     </div>
   </div>
-  <aside class="notes">Why would a network do this? The leading hypothesis is superposition. There are more useful concepts than neurons, so the model gives each concept its own direction and accepts a little interference. Signal processing people will recognise this: it's close to compressed sensing, with sparse signals in an overcomplete basis. So the question becomes: can we recover those directions? The drawing is a toy illustration.</aside>
+  <aside class="notes">Why would a network do this? The leading explanation is called the superposition hypothesis. It is a hypothesis with good evidence, not a proven law, and it is different from the superposition principle in physics and signal processing, which is about linearity. There are more useful concepts than neurons, so the model gives each concept its own direction and accepts a little interference. Signal processing people will recognise this: it's close to compressed sensing, with sparse signals in an overcomplete basis. So the question becomes: can we recover those directions? The drawing is a toy illustration.</aside>
 </section>
 
 <section>
