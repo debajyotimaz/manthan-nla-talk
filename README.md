@@ -44,3 +44,5 @@ Orange always means SAE, blue means NLA, and grey is the baseline.
 
 Diagrams are redrawn, and charts use the numbers printed in the paper's figures. Examples marked
 "illustrative" or "schematic" on a slide or in its notes are not real model outputs. Slide 25 is the presenter's own question.
+
+The embedded maths font is a subset of [Latin Modern](https://www.gust.org.pl/projects/e-foundry/latin-modern) (GUST Font License).
