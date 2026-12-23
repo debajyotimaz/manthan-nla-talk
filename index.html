@@ -111,24 +111,24 @@ th:first-child,td:first-child{text-align:left;padding-left:0} thead th{border-bo
 <section>
   <h2>Recap: an autoencoder rebuilds its own input</h2>
   <div class="body">
-    <svg viewBox="0 0 1120 300" role="img" aria-label="Vector to encoder to code to decoder to reconstruction">
+    <svg viewBox="0 0 1120 300" role="img" aria-label="Vector to encoder to bottleneck to decoder to reconstruction">
       <g data-vec="60,30,48,240,10,3"></g><text x="84" y="0" class="mid b">h</text>
       <path d="M125 150H180" stroke="#5f5f5f" stroke-width="2" marker-end="url(#a)"/>
       <path d="M200 30L440 95V205L200 270Z" fill="#f5f6f7" stroke="#8f959c" stroke-width="2"/><text x="320" y="158" class="mid">Encoder</text>
-      <rect x="480" y="95" width="160" height="110" rx="8" fill="#191919"/><text x="560" y="158" class="mid b" style="fill:#fff">Code</text>
+      <rect x="480" y="95" width="160" height="110" rx="8" fill="#191919"/><text x="560" y="158" class="mid b" style="fill:#fff">Bottleneck</text>
       <path d="M680 95L920 30V270L680 205Z" fill="#f5f6f7" stroke="#8f959c" stroke-width="2"/><text x="800" y="158" class="mid">Decoder</text>
       <path d="M940 150H995" stroke="#5f5f5f" stroke-width="2" marker-end="url(#a)"/>
       <g data-vec="1012,30,48,240,10,3,1"></g><text x="1036" y="0" class="mid b">ĥ</text>
     </svg>
-    <p>Train it to make ĥ match h. The question is: <b>what should the code look like?</b></p>
+    <p>Train it to make ĥ match h. The question is: <b>what should the bottleneck look like?</b></p>
   </div>
-  <aside class="notes">A quick reminder most of you won't need. Encode the input, pass it through a bottleneck, decode it, and minimise reconstruction error. No labels needed. Hold on to the question on the slide, because the next two methods are the same autoencoder with two different answers to what the code in the middle should be.</aside>
+  <aside class="notes">A quick reminder most of you won't need. Encode the input, pass it through a bottleneck, decode it, and minimise reconstruction error. No labels needed. Hold on to the question on the slide, because the next two methods are the same autoencoder with two different answers to what the bottleneck in the middle should be.</aside>
 </section>
 
 <section>
   <h2><span class="sae">Sparse autoencoder:</span> a few active concepts</h2>
   <div class="body">
-    <svg viewBox="0 0 1120 350" role="img" aria-label="An activation is expanded to a wide code with only three active features, then reconstructed">
+    <svg viewBox="0 0 1120 350" role="img" aria-label="An activation is expanded to a wide middle layer with only three active features, then reconstructed">
       <g data-vec="130,70,48,220,8,3"></g><text x="154" y="45" class="mid b">h</text>
       <path d="M210 180H340" stroke="#5f5f5f" stroke-width="2" marker-end="url(#a)"/>
       <g id="wide"></g>
@@ -138,7 +138,7 @@ th:first-child,td:first-child{text-align:left;padding-left:0} thead th{border-bo
     </svg>
     <p class="punch" style="text-align:center">loss = ‖h − ĥ‖² &nbsp;+&nbsp; penalty for using many features</p>
   </div>
-  <aside class="notes">Here is the first answer. Make the code much wider than the input, but force it to be sparse, so any one activation is explained by a handful of features. That's dictionary learning, trained at scale. The bottleneck isn't size, it's sparsity. Each learned feature is one of the directions from the previous picture, and the hope is that each means one thing.</aside>
+  <aside class="notes">Here is the first answer. Make the middle layer much wider than the input, but force it to be sparse, so any one activation is explained by a handful of features. That's dictionary learning, trained at scale. The bottleneck isn't size, it's sparsity. Each learned feature is one of the directions from the previous picture, and the hope is that each means one thing.</aside>
 </section>
 
 <section>
@@ -185,7 +185,7 @@ th:first-child,td:first-child{text-align:left;padding-left:0} thead th{border-bo
 </section>
 
 <section>
-  <h2>The idea: make the code a <span class="nla">sentence</span></h2>
+  <h2>The idea: make the bottleneck a <span class="nla">sentence</span></h2>
   <div class="body">
     <svg viewBox="0 0 1120 330" role="img" aria-label="Activation to verbalizer to text to reconstructor to activation">
       <g data-vec="0,45,44,240,10,3"></g><text x="22" y="25" class="mid b">h</text>
@@ -202,7 +202,7 @@ th:first-child,td:first-child{text-align:left;padding-left:0} thead th{border-bo
     </svg>
     <p>If the text alone is enough to rebuild h, it must say something true about h.</p>
   </div>
-  <aside class="notes">This is the key slide; pause here. Same autoencoder as before, but the code in the middle is text. The verbalizer reads the activation and writes a description. The reconstructor never sees the activation, only the text, and must rebuild the vector. Both start as copies of the target language model. The line at the bottom is the intuition, not a guarantee, and we'll see where it breaks. The example is from the paper's own figure, shortened.</aside>
+  <aside class="notes">This is the key slide; pause here. Same autoencoder as before, but the bottleneck in the middle is text. The verbalizer reads the activation and writes a description. The reconstructor never sees the activation, only the text, and must rebuild the vector. Both start as copies of the target language model. The line at the bottom is the intuition, not a guarantee, and we'll see where it breaks. The example is from the paper's own figure, shortened.</aside>
 </section>
 
 <section>
@@ -317,7 +317,7 @@ th:first-child,td:first-child{text-align:left;padding-left:0} thead th{border-bo
 
 <section>
   <h2>What to remember</h2>
-  <div class="body"><svg viewBox="0 0 1120 350" role="img" aria-label="Three takeaways"><g data-vec="40,40,30,130,6,3"></g><rect x="98" y="62" width="130" height="86" rx="8" fill="#e9f2fd"/><use href="#i-text" x="135" y="78" width="56" height="56" style="color:#257de0"/><g data-vec="256,40,30,130,6,3,1"></g><text x="163" y="240" class="mid" style="font-size:26px">An autoencoder whose</text><text x="163" y="274" class="mid" style="font-size:26px">code is <tspan class="b">text</tspan></text><use href="#i-mask" x="495" y="35" width="140" height="140" style="color:#191919"/><text x="565" y="240" class="mid" style="font-size:26px">Shows what a model</text><text x="565" y="274" class="mid" style="font-size:26px"><tspan class="b">doesn’t say</tspan></text><use href="#i-lens" x="890" y="35" width="140" height="140" style="color:#257de0"/><text x="960" y="240" class="mid" style="font-size:26px">Good for <tspan class="b">finding</tspan> hypotheses,</text><text x="960" y="274" class="mid" style="font-size:26px">not proving them</text></svg></div>
+  <div class="body"><svg viewBox="0 0 1120 350" role="img" aria-label="Three takeaways"><g data-vec="40,40,30,130,6,3"></g><rect x="98" y="62" width="130" height="86" rx="8" fill="#e9f2fd"/><use href="#i-text" x="135" y="78" width="56" height="56" style="color:#257de0"/><g data-vec="256,40,30,130,6,3,1"></g><text x="163" y="240" class="mid" style="font-size:26px">An autoencoder whose</text><text x="163" y="274" class="mid" style="font-size:26px">bottleneck is <tspan class="b">text</tspan></text><use href="#i-mask" x="495" y="35" width="140" height="140" style="color:#191919"/><text x="565" y="240" class="mid" style="font-size:26px">Shows what a model</text><text x="565" y="274" class="mid" style="font-size:26px"><tspan class="b">doesn’t say</tspan></text><use href="#i-lens" x="890" y="35" width="140" height="140" style="color:#257de0"/><text x="960" y="240" class="mid" style="font-size:26px">Good for <tspan class="b">finding</tspan> hypotheses,</text><text x="960" y="274" class="mid" style="font-size:26px">not proving them</text></svg></div>
   <aside class="notes">Three things. The method in one line: an autoencoder with sentences in the middle. The value: it reveals things the model never says, such as suspecting a test, or a hidden motive. The caution: it makes up details, so use it to decide where to look, then confirm with another method.</aside>
 </section>
 
