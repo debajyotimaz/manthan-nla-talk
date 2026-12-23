@@ -57,7 +57,11 @@ th:first-child,td:first-child{text-align:left;padding-left:0} thead th{border-bo
   <h1>Natural Language Autoencoders</h1>
   <p>Turning a model’s internal numbers into sentences we can read</p>
   <svg viewBox="0 0 1120 150" role="img" aria-label="A vector becomes a sentence"><g data-vec="0,50,420,56,14,3,0,h"></g><path d="M445 78H545" stroke="#5f5f5f" stroke-width="2" fill="none" marker-end="url(#a)"/><rect x="570" y="30" width="480" height="96" rx="8" fill="#e9f2fd"/><text x="810" y="88" class="mid" style="font-size:30px">“It is planning a rhyme.”</text></svg>
-  <p class="small muted" style="margin-top:20px">Debajyoti Mazumder &nbsp;|&nbsp; Manthan, department research talk<br>Paper: Fraser-Taliente, Kantamneni, Ong et al., Anthropic, May 2026</p>
+  <div style="margin-top:20px;display:flex;justify-content:space-between;align-items:flex-end;gap:60px">
+    <div><p style="font-size:32px;font-weight:700">Debajyoti Mazumder</p><p style="font-size:24px;margin-top:4px">Dept of Data Science and Engineering</p></div>
+    <p style="font-size:32px;font-weight:700">Manthan</p>
+  </div>
+  <p class="muted" style="font-size:18px;border-top:1px solid var(--hair);padding-top:18px">Based on “Natural Language Autoencoders Produce Unsupervised Explanations of LLM Activations”, Fraser-Taliente et al., Anthropic, 2026</p>
   <aside class="notes">Today's paper is about reading what a language model is representing inside, in plain English. I'll assume no background in language-model internals. If you know what an autoencoder is, you have most of what you need. First where the idea came from, then the method, then whether it works.</aside>
 </section>
 
@@ -65,18 +69,18 @@ th:first-child,td:first-child{text-align:left;padding-left:0} thead th{border-bo
   <h2>Inside a model, everything is a vector</h2>
   <div class="body">
     <svg viewBox="0 0 1120 330" role="img" aria-label="Text goes into a model, an activation vector sits in the middle, and text comes out">
-      <text x="0" y="160" class="b">Input</text><text x="0" y="194" class="m">text, image, signal</text>
+      <text x="0" y="130" class="m">Input</text><text x="0" y="174" class="b" style="font-size:28px">“The sky is”</text>
       <path d="M235 165H295" stroke="#5f5f5f" stroke-width="2" marker-end="url(#a)"/>
       <rect x="310" y="40" width="470" height="250" rx="8" fill="#f5f6f7"/>
       <g fill="#d5d9dd"><rect x="345" y="75" width="44" height="180" rx="4"/><rect x="425" y="75" width="44" height="180" rx="4"/><rect x="621" y="75" width="44" height="180" rx="4"/><rect x="701" y="75" width="44" height="180" rx="4"/></g>
       <g data-vec="523,55,44,220,11,3"></g>
-      <text x="545" y="322" class="mid b">activation h</text>
+      <text x="545" y="322" class="mid b">activation h</text><text x="545" y="24" class="mid m">language model</text>
       <path d="M795 165H855" stroke="#5f5f5f" stroke-width="2" marker-end="url(#a)"/>
-      <text x="880" y="160" class="b">Output</text><text x="880" y="194" class="m">word, label, action</text>
+      <text x="880" y="130" class="m">Output</text><text x="880" y="174" class="b" style="font-size:28px">“blue”</text>
     </svg>
     <p>We see what goes in and what comes out. The middle is just numbers.</p>
   </div>
-  <aside class="notes">Common ground for everyone here. Whatever you work on, a network turns the input into a vector at each layer. We call that vector an activation. In vision it's a feature map; in NLP it's a hidden state for each token. It holds what the model has worked out so far, but to us it's an opaque list of numbers. The whole talk is about reading that vector.</aside>
+  <aside class="notes">Common ground for everyone here. Whatever you work on, a network turns the input into a vector at each layer. We call that vector an activation. In NLP it's a hidden state for each token; in vision it's a feature map. The example here is a language model, but the picture is the same elsewhere: an image classifier takes an image and outputs a label, and a robot policy takes camera images and outputs a motor command. It holds what the model has worked out so far, but to us it's an opaque list of numbers. The whole talk is about reading that vector.</aside>
 </section>
 
 <section>
