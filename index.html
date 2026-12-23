@@ -99,7 +99,7 @@ th:first-child,td:first-child{text-align:left;padding-left:0} thead th{border-bo
   <aside class="notes">The obvious first idea is to look at each neuron and ask what it detects. The classic counterexample is from vision: one InceptionV1 neuron responds to cat faces and to fronts of cars. Language models do it too. One neuron in a small language model responds to academic citations, English dialogue, HTTP requests and Korean text. The term is polysemantic. Source: Towards Monosemanticity, 2023.</aside>
 </section>
 
-<section>
+<section id="super">
   <h2>Superposition: more concepts than neurons</h2>
   <div class="body">
     <div class="row" style="align-items:center">
@@ -108,11 +108,11 @@ th:first-child,td:first-child{text-align:left;padding-left:0} thead th{border-bo
         <text x="455" y="228" class="end m" style="font-size:20px">neuron 1</text><text x="252" y="26" class="m" style="font-size:20px">neuron 2</text>
         <g stroke="#f47230" stroke-width="5" stroke-linecap="round"><path d="M240 200L383 154"/><path d="M240 200L240 56"/><path d="M240 200L97 154"/><path d="M240 200L152 321"/><path d="M240 200L328 321"/></g>
         <g fill="#f47230"><circle cx="383" cy="154" r="8"/><circle cx="240" cy="56" r="8"/><circle cx="97" cy="154" r="8"/><circle cx="152" cy="321" r="8"/><circle cx="328" cy="321" r="8"/></g>
-      </svg>
-      <div><p class="punch">2 neurons, 5 concepts</p><p style="margin-top:20px">Each concept is a <b>direction</b>, not a neuron.</p><p style="margin-top:20px">It works because only a few concepts are active at once.</p><p class="muted" style="margin-top:28px;font-size:20px">The “superposition hypothesis” (Elhage et al., 2022)</p></div>
+      <g class="act" opacity="0" fill="#191919"><path d="M0 0V-144" stroke="#191919" stroke-width="7" stroke-linecap="round"/><circle cy="-144" r="10"/></g><circle class="dot" cx="240" cy="200" r="9" fill="#191919" opacity="0"/><text x="240" y="408" class="mid b cap" style="font-size:22px" opacity="0">One concept on: <tspan class="math mi">h</tspan> (black) points at it</text><text x="240" y="408" class="mid b cap" style="font-size:22px" opacity="0">Another input, another direction</text><text x="240" y="408" class="mid b cap" style="font-size:22px" opacity="0">All five on: they cancel, nothing to read</text></svg>
+      <div><p class="punch">2 neurons, 5 concepts</p><p style="margin-top:20px">Each concept is a <b>direction</b>, not a neuron.</p><p style="margin-top:20px">Neurons can be shared because any one input uses only a few concepts.</p><p class="muted" style="margin-top:28px;font-size:20px">The “superposition hypothesis” (Elhage et al., 2022)</p></div>
     </div>
   </div>
-  <aside class="notes">Why would a network do this? The leading explanation is called the superposition hypothesis. It is a hypothesis with good evidence, not a proven law, and it is different from the superposition principle in physics and signal processing, which is about linearity. There are more useful concepts than neurons, so the model gives each concept its own direction and accepts a little interference. Signal processing people will recognise this: it's close to compressed sensing, with sparse signals in an overcomplete basis. So the question becomes: can we recover those directions? The drawing is a toy illustration.</aside>
+  <aside class="notes">Why would a network do this? The leading explanation is called the superposition hypothesis. It is a hypothesis with good evidence, not a proven law, and it is different from the superposition principle in physics and signal processing, which is about linearity. There are more useful concepts than neurons, so the model gives each concept its own direction and accepts a little interference. The animation shows why that is safe: with one concept on, the activation points straight at it and is easy to read; with all five on, the arrows cancel and nothing can be read. Think of an office with 100 employees and 20 desks: it works as long as only a few people come in each day. In a real model, with thousands of neurons, a few concepts can be on together with only a little interference. Signal processing people will recognise this: it's close to compressed sensing, with sparse signals in an overcomplete basis. So the question becomes: can we recover those directions? The drawing is a toy illustration.</aside>
 </section>
 
 <section>
@@ -405,7 +405,8 @@ hbars('confab',[
    so printing, reduced-motion and old browsers simply show that. data-a = kind,delay(ms) ---------- */
 const PALE='#ececf0',calm=matchMedia('(prefers-reduced-motion: reduce)');let live=[];
 document.querySelectorAll('[data-a^=words]').forEach(t=>{const w=t.textContent.match(/\S+\s*/g);t.textContent='';w.forEach(x=>el(t,'tspan',{},x))});
-const move=(e,frames,duration,delay)=>live.push(e.animate(frames,{duration,delay,fill:'backwards',easing:'ease-out'}));
+// easing covers the whole run, so multi-step timelines must pass 'linear' to keep their offsets true
+const move=(e,frames,duration,delay,easing='ease-out')=>live.push(e.animate(frames,{duration,delay,fill:'backwards',easing}));
 const still=()=>{live.forEach(a=>a.cancel());live=[]};
 const kinds={
   fade:(e,d)=>move(e,{opacity:[0,1]},400,d),
@@ -417,14 +418,25 @@ function funnel(s){                              // three inputs in turn, each l
   const P=2200,T=3*P,[,,,h,out]=s.querySelectorAll('[data-vec]'),lit=[[1,7,12],[5,14,18]];
   // cols: colour per input; between inputs the element drops to `off`, then comes on `at` ms into the turn
   const turns=(e,cols,off,at)=>{const f=[];cols.forEach((c,k)=>{const o=t=>(k*P+t)/T;
-    f.push({fill:off,offset:o(k?150:0)},{fill:off,offset:o(at)},{fill:c,offset:o(at+250)},{fill:c,offset:o(P)})});move(e,f,T,0)};
+    f.push({fill:off,offset:o(k?150:0)},{fill:off,offset:o(at)},{fill:c,offset:o(at+250)},{fill:c,offset:o(P)})});move(e,f,T,0,'linear')};
   const own=c=>c.getAttribute('fill'),mix=(g,k)=>own(g.children[(k*3+2)%7]);
   [h,out].forEach((g,j)=>[...g.children].forEach((c,k)=>turns(c,[mix(g,k),mix(g,k+4),own(c)],PALE,j?1200:200)));
   s.querySelectorAll('rect[x="812"]').forEach((c,k)=>turns(c,[...lit.map(l=>l.includes(k)?'#f47230':'#dcdcdc'),own(c)],'#dcdcdc',700));
-  s.querySelectorAll('.cap').forEach((c,k)=>move(c,{opacity:[0,1,1,0],offset:[0,.08,.94,1]},P,k*P));
+  s.querySelectorAll('.cap').forEach((c,k)=>move(c,{opacity:[0,1,1,0],offset:[0,.08,.94,1]},P,k*P,'linear'));
+}
+function superpose(s){                           // arrows appear; one concept on, then another, then all five (they cancel)
+  const T=9600,q=x=>[...s.querySelectorAll(x)],at=(e,prop,pts)=>move(e,pts.map(([t,v])=>({[prop]:v,offset:t/T,easing:'ease-in-out'})),T,0,'linear');
+  const pose=(a,k)=>`translate(240px,200px) rotate(${a}deg) scale(${k})`;
+  ['g[stroke] path','g[fill="#f47230"] circle'].forEach(x=>q(x).forEach((e,k)=>{const A=k===1?1:.15,B=k===3?1:.15;
+    at(e,'opacity',[[0,0],[k*250,0],[k*250+300,1],[1900,1],[2200,A],[4200,A],[4600,B],[6500,B],[6900,1],[T,1]])}));
+  const[h]=q('.act'),[dot]=q('.dot');
+  move(h,[[0,0,0,0],[2000,0,0,0],[2050,0,0,1],[2600,0,1,1],[4200,0,1,1],[4800,-144,1,1],[6900,-144,1,1],[7700,-144,0,1],[T,-144,0,0]]
+    .map(([t,a,k,o])=>({transform:pose(a,k),opacity:o,offset:t/T,easing:'ease-in-out'})),T,0,'linear');
+  at(dot,'opacity',[[0,0],[2000,0],[2100,1],[9200,1],[T,0]]);
+  q('.cap').forEach((c,k)=>{const f=[2200,4500,6900][k],z=[4200,6500,9300][k];at(c,'opacity',[[0,0],[f,0],[f+250,1],[z,1],[z+250,0],[T,0]])});
 }
 function play(s,force){still();if(!s.animate||calm.matches&&!force)return;
-  if(s.id==='funnel')funnel(s);
+  if(s.id==='funnel')funnel(s);if(s.id==='super')superpose(s);
   s.querySelectorAll('[data-a]').forEach(e=>{const[k,d]=e.dataset.a.split(',');kinds[k](e,+d)})}
 addEventListener('beforeprint',still);
 
