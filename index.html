@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Natural Language Autoencoders | Manthan</title>
+<style>
+/* Colour follows the method on every slide: orange = SAE, blue = NLA, grey = baseline. */
+:root{
+  --ink:#191919; --muted:#5f5f5f; --line:#c2c2c2; --hair:#e7e7e7; --paper:#fff; --wash:#f5f6f7;
+  --nla:#257de0; --nla-ink:#1757ac; --nla-wash:#e9f2fd;
+  --sae:#f47230; --sae-ink:#a8430f; --sae-wash:#fef0e8;
+  --base:#8f959c;
+  --sans:"Inter","Segoe UI","Helvetica Neue",Arial,"Liberation Sans",sans-serif;
+  --mono:"SF Mono",Consolas,"Liberation Mono","DejaVu Sans Mono",monospace;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#fff;color:var(--ink);font-family:var(--sans)}
+body{overflow:hidden}
+#stage{position:absolute;left:50%;top:50%;width:1280px;height:720px;transform-origin:0 0}
+section{position:absolute;inset:0;padding:60px 80px 64px;background:var(--paper);display:none;flex-direction:column}
+section.on{display:flex}
+h1{font-size:68px;line-height:1.08;letter-spacing:-.025em;font-weight:700;text-wrap:balance}
+h2{font-size:44px;line-height:1.15;letter-spacing:-.02em;font-weight:700;max-width:1060px;text-wrap:balance}
+p{font-size:28px;line-height:1.4}
+.body{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:32px}
+.muted{color:var(--muted)} .nla{color:var(--nla-ink)} .sae{color:var(--sae-ink)}
+.small{font-size:22px} .punch{font-size:32px;font-weight:600}
+.foot{position:absolute;left:80px;right:80px;bottom:24px;display:flex;justify-content:space-between;font-size:16px;color:var(--muted)}
+svg{display:block;width:100%;overflow:visible;font-family:var(--sans)}
+svg text{fill:var(--ink);font-size:24px} svg .m{fill:var(--muted)} svg .mid{text-anchor:middle} svg .end{text-anchor:end} svg .b{font-weight:700}
+.row{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:56px;align-items:start}
+.row h3{font-size:30px;margin-bottom:12px;letter-spacing:-.01em} .row p{font-size:26px}
+.code{font-family:var(--mono);font-size:28px;line-height:1.7;background:var(--wash);padding:28px 36px;border-radius:8px}
+.quote{font-size:30px;line-height:1.45;background:var(--nla-wash);padding:28px 36px;border-radius:8px}
+mark{background:#ffe08a;color:inherit;padding:0 5px;border-radius:4px}
+table{border-collapse:collapse;width:100%;font-size:30px}
+th,td{padding:24px 16px;text-align:center;border-bottom:1px solid var(--hair)}
+th:first-child,td:first-child{text-align:left;padding-left:0} thead th{border-bottom:2px solid var(--ink)} td:first-child{font-weight:400}
+.yes{font-weight:700} .no{color:var(--muted)} .hl{background:var(--nla-wash)}
+.big li{font-size:34px;line-height:1.35;margin-bottom:28px;padding-left:12px} .big{padding-left:44px} .big li::marker{color:var(--muted)}
+.notes{display:none}
+#title{justify-content:center;gap:30px} #title p{font-size:30px}
+@media print{
+  @page{size:1280px 720px;margin:0}
+  html,body{height:auto;overflow:visible} body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #stage{position:static;transform:none!important;height:auto}
+  section{display:flex!important;position:relative;inset:auto;width:1280px;height:720px;break-after:page;overflow:hidden}
+  section:last-of-type{break-after:auto}
+}
+</style>
+</head>
+<body>
+<main id="stage">
+
+<section id="title">
+  <h1>Natural Language Autoencoders</h1>
+  <p>Turning a model’s internal numbers into sentences we can read</p>
+  <svg viewBox="0 0 1120 150" role="img" aria-label="A vector becomes a sentence"><g data-vec="0,50,420,56,14,3,0,h"></g><path d="M445 78H545" stroke="#5f5f5f" stroke-width="2" fill="none" marker-end="url(#a)"/><rect x="570" y="30" width="480" height="96" rx="8" fill="#e9f2fd"/><text x="810" y="88" class="mid" style="font-size:30px">“It is planning a rhyme.”</text></svg>
+  <p class="small muted" style="margin-top:20px">Debajyoti Mazumder &nbsp;|&nbsp; Manthan, department research talk<br>Paper: Fraser-Taliente, Kantamneni, Ong et al., Anthropic, May 2026</p>
+  <aside class="notes">Today's paper is about reading what a language model is representing inside, in plain English. I'll assume no background in language-model internals. If you know what an autoencoder is, you have most of what you need. First where the idea came from, then the method, then whether it works.</aside>
+</section>
+
+<section>
+  <h2>Inside a model, everything is a vector</h2>
+  <div class="body">
+    <svg viewBox="0 0 1120 330" role="img" aria-label="Text goes into a model, an activation vector sits in the middle, and text comes out">
+      <text x="0" y="160" class="b">Input</text><text x="0" y="194" class="m">text, image, signal</text>
+      <path d="M235 165H295" stroke="#5f5f5f" stroke-width="2" marker-end="url(#a)"/>
+      <rect x="310" y="40" width="470" height="250" rx="8" fill="#f5f6f7"/>
+      <g fill="#d5d9dd"><rect x="345" y="75" width="44" height="180" rx="4"/><rect x="425" y="75" width="44" height="180" rx="4"/><rect x="621" y="75" width="44" height="180" rx="4"/><rect x="701" y="75" width="44" height="180" rx="4"/></g>
+      <g data-vec="523,55,44,220,11,3"></g>
+      <text x="545" y="322" class="mid b">activation h</text>
+      <path d="M795 165H855" stroke="#5f5f5f" stroke-width="2" marker-end="url(#a)"/>
+      <text x="880" y="160" class="b">Output</text><text x="880" y="194" class="m">word, label, action</text>
+    </svg>
+    <p>We see what goes in and what comes out. The middle is just numbers.</p>
+  </div>
+  <aside class="notes">Common ground for everyone here. Whatever you work on, a network turns the input into a vector at each layer. We call that vector an activation. In vision it's a feature map; in NLP it's a hidden state for each token. It holds what the model has worked out so far, but to us it's an opaque list of numbers. The whole talk is about reading that vector.</aside>
+</section>
+
+<section>
+  <h2>One neuron rarely means one thing</h2>
+  <div class="body">
+    <svg viewBox="0 0 1120 340" role="img" aria-label="One neuron in a vision model responds to both cat faces and car fronts"><g fill="none" stroke="#191919" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M95 55L85 5L118 28Q140 20 162 28L195 5L185 55Q190 110 140 115Q90 110 95 55Z"/><path d="M118 62v6M162 62v6M134 82h12l-6 7zM60 78l34 4M60 96l34-4M220 78l-34 4M220 96l-34-4"/></g><g fill="none" stroke="#191919" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M85 255L100 205H180L195 255M70 255H210V300H70ZM80 300V318H105V300M175 300V318H200V300M115 285H165M115 272H165"/><circle cx="90" cy="277" r="9"/><circle cx="190" cy="277" r="9"/></g><text x="260" y="72" class="m" style="font-size:24px">cat faces</text><text x="260" y="285" class="m" style="font-size:24px">fronts of cars</text><path d="M400 65L530 140" stroke="#5f5f5f" stroke-width="2" fill="none" marker-end="url(#a)"/><path d="M440 275L530 200" stroke="#5f5f5f" stroke-width="2" fill="none" marker-end="url(#a)"/><circle cx="600" cy="170" r="58" fill="#f47230"/><text x="620" y="88" class="mid m" style="font-size:22px">one neuron in InceptionV1</text><path d="M675 170H785" stroke="#5f5f5f" stroke-width="2" fill="none" marker-end="url(#a)"/><text x="810" y="182" class="b" style="font-size:36px">fires for both</text></svg>
+    <p>So reading neurons one at a time doesn’t work.</p>
+  </div>
+  <aside class="notes">The obvious first idea is to look at each neuron and ask what it detects. The classic counterexample is from vision: one InceptionV1 neuron responds to cat faces and to fronts of cars. Language models do it too. One neuron in a small language model responds to academic citations, English dialogue, HTTP requests and Korean text. The term is polysemantic. Source: Towards Monosemanticity, 2023.</aside>
+</section>
+
+<section>
+  <h2>Models pack in more concepts than they have neurons</h2>
+  <div class="body">
+    <div class="row" style="align-items:center">
+      <svg viewBox="0 0 480 380" role="img" aria-label="Five concept directions sharing a two-dimensional space">
+        <path d="M30 200H450M240 10V375" stroke="#c2c2c2" stroke-width="2"/>
+        <text x="455" y="228" class="end m" style="font-size:20px">neuron 1</text><text x="252" y="26" class="m" style="font-size:20px">neuron 2</text>
+        <g stroke="#f47230" stroke-width="5" stroke-linecap="round"><path d="M240 200L383 154"/><path d="M240 200L240 56"/><path d="M240 200L97 154"/><path d="M240 200L152 321"/><path d="M240 200L328 321"/></g>
+        <g fill="#f47230"><circle cx="383" cy="154" r="8"/><circle cx="240" cy="56" r="8"/><circle cx="97" cy="154" r="8"/><circle cx="152" cy="321" r="8"/><circle cx="328" cy="321" r="8"/></g>
+      </svg>
+      <div><p class="punch">2 neurons, 5 concepts</p><p style="margin-top:20px">Each concept is a <b>direction</b>, not a neuron.</p><p style="margin-top:20px">It works because only a few concepts are active at once.</p></div>
+    </div>
+  </div>
+  <aside class="notes">Why would a network do this? The leading hypothesis is superposition. There are more useful concepts than neurons, so the model gives each concept its own direction and accepts a little interference. Signal processing people will recognise this: it's close to compressed sensing, with sparse signals in an overcomplete basis. So the question becomes: can we recover those directions? The drawing is a toy illustration.</aside>
+</section>
+
+<section>
+  <h2>Recap: an autoencoder rebuilds its own input</h2>
+  <div class="body">
+    <svg viewBox="0 0 1120 300" role="img" aria-label="Vector to encoder to code to decoder to reconstruction">
+      <g data-vec="60,30,48,240,10,3"></g><text x="84" y="0" class="mid b">h</text>
+      <path d="M125 150H180" stroke="#5f5f5f" stroke-width="2" marker-end="url(#a)"/>
+      <path d="M200 30L440 95V205L200 270Z" fill="#f5f6f7" stroke="#8f959c" stroke-width="2"/><text x="320" y="158" class="mid">Encoder</text>
+      <rect x="480" y="95" width="160" height="110" rx="8" fill="#191919"/><text x="560" y="158" class="mid b" style="fill:#fff">Code</text>
+      <path d="M680 95L920 30V270L680 205Z" fill="#f5f6f7" stroke="#8f959c" stroke-width="2"/><text x="800" y="158" class="mid">Decoder</text>
+      <path d="M940 150H995" stroke="#5f5f5f" stroke-width="2" marker-end="url(#a)"/>
+      <g data-vec="1012,30,48,240,10,3,1"></g><text x="1036" y="0" class="mid b">ĥ</text>
+    </svg>
+    <p>Train it to make ĥ match h. The question is: <b>what should the code look like?</b></p>
+  </div>
+  <aside class="notes">A quick reminder most of you won't need. Encode the input, pass it through a bottleneck, decode it, and minimise reconstruction error. No labels needed. Hold on to the question on the slide, because the next two methods are the same autoencoder with two different answers to what the code in the middle should be.</aside>
+</section>
+
+<section>
+  <h2><span class="sae">Sparse autoencoder:</span> a few active concepts</h2>
+  <div class="body">
+    <svg viewBox="0 0 1120 350" role="img" aria-label="An activation is expanded to a wide code with only three active features, then reconstructed">
+      <g data-vec="130,70,48,220,8,3"></g><text x="154" y="45" class="mid b">h</text>
+      <path d="M210 180H340" stroke="#5f5f5f" stroke-width="2" marker-end="url(#a)"/>
+      <g id="wide"></g>
+      <text x="560" y="342" class="mid m">thousands to millions of features, almost all off</text>
+      <path d="M780 180H910" stroke="#5f5f5f" stroke-width="2" marker-end="url(#a)"/>
+      <g data-vec="942,70,48,220,8,3,1"></g><text x="966" y="45" class="mid b">ĥ</text>
+    </svg>
+    <p class="punch" style="text-align:center">loss = ‖h − ĥ‖² &nbsp;+&nbsp; penalty for using many features</p>
+  </div>
+  <aside class="notes">Here is the first answer. Make the code much wider than the input, but force it to be sparse, so any one activation is explained by a handful of features. That's dictionary learning, trained at scale. The bottleneck isn't size, it's sparsity. Each learned feature is one of the directions from the previous picture, and the hope is that each means one thing.</aside>
+</section>
+
+<section>
+  <h2>It works: one feature for the Golden Gate Bridge</h2>
+  <div class="body"><svg viewBox="0 0 1120 370" role="img" aria-label="English text, other languages and photos all activate the same Golden Gate Bridge feature"><use href="#i-text" x="40" y="0" width="80" height="80" style="color:#191919"/><text x="150" y="50" class="" style="font-size:24px">“Golden Gate Bridge”</text><use href="#i-chat" x="40" y="135" width="80" height="80" style="color:#191919"/><text x="150" y="170" class="" style="font-size:24px">“金門大橋”</text><text x="150" y="202" class="m" style="font-size:20px">other languages</text><use href="#i-photo" x="40" y="270" width="80" height="80" style="color:#191919"/><text x="150" y="320" class="" style="font-size:24px">photos</text><path d="M420 40L560 140" stroke="#5f5f5f" stroke-width="2" fill="none" marker-end="url(#a)"/><path d="M420 178H555" stroke="#5f5f5f" stroke-width="2" fill="none" marker-end="url(#a)"/><path d="M420 312L560 215" stroke="#5f5f5f" stroke-width="2" fill="none" marker-end="url(#a)"/><circle cx="670" cy="178" r="98" fill="#fef0e8" stroke="#f47230" stroke-width="4"/><use href="#i-bridge" x="610" y="118" width="120" height="120" style="color:#f47230"/><text x="670" y="318" class="mid b" style="font-size:24px">one feature</text><path d="M785 178H865" stroke="#5f5f5f" stroke-width="2" fill="none" marker-end="url(#a)"/><text x="885" y="150" class="m" style="font-size:24px">Turn it up:</text><text x="885" y="190" class="b" style="font-size:26px">“I am the Golden</text><text x="885" y="224" class="b" style="font-size:26px">Gate Bridge”</text></svg><p class="small muted">Found inside Claude 3 Sonnet. Model reply paraphrased.</p></div>
+  <aside class="notes">This is the famous result from Scaling Monosemanticity, 2024. It's one feature, out of a dictionary of about 34 million. It fires on the concept across languages and also on images, even though the autoencoder was trained only on text activations. It's causal too: clamp it to ten times its maximum and the model identifies as the Golden Gate Bridge.</aside>
+</section>
+
+<section>
+  <h2>But <span class="sae">SAEs</span> hand you a dictionary, not an explanation</h2>
+  <div class="body"><svg viewBox="0 0 1120 340" role="img" aria-label="Three problems: fixed vocabulary, gaps, and unlabelled features"><use href="#i-book" x="90" y="30" width="170" height="170" style="color:#f47230"/><text x="175" y="275" class="mid b" style="font-size:28px">Fixed vocabulary</text><text x="175" y="312" class="mid m" style="font-size:24px">only learned features</text><rect x="440" y="30" width="240" height="46" rx="6" fill="#fef0e8"/><text x="458" y="61" class="" style="font-size:22px">#31164353</text><text x="660" y="62" class="end b" style="font-size:28px">?</text><rect x="440" y="92" width="240" height="46" rx="6" fill="#fef0e8"/><text x="458" y="123" class="" style="font-size:22px">#9493533</text><text x="660" y="124" class="end b" style="font-size:28px">?</text><rect x="440" y="154" width="240" height="46" rx="6" fill="#fef0e8"/><text x="458" y="185" class="" style="font-size:22px">#17589304</text><text x="660" y="186" class="end b" style="font-size:28px">?</text><text x="560" y="275" class="mid b" style="font-size:28px">No names</text><text x="560" y="312" class="mid m" style="font-size:24px">someone must label them</text><circle cx="850" cy="45" r="16" fill="#f47230" stroke="#f47230" stroke-width="2" /><circle cx="898" cy="45" r="16" fill="#f47230" stroke="#f47230" stroke-width="2" /><circle cx="946" cy="45" r="16" fill="#f47230" stroke="#f47230" stroke-width="2" /><circle cx="994" cy="45" r="16" fill="#f47230" stroke="#f47230" stroke-width="2" /><circle cx="1042" cy="45" r="16" fill="#f47230" stroke="#f47230" stroke-width="2" /><circle cx="850" cy="93" r="16" fill="#f47230" stroke="#f47230" stroke-width="2" /><circle cx="898" cy="93" r="16" fill="#f47230" stroke="#f47230" stroke-width="2" /><circle cx="946" cy="93" r="16" fill="none" stroke="#5f5f5f" stroke-width="2" stroke-dasharray="5 4"/><circle cx="994" cy="93" r="16" fill="#f47230" stroke="#f47230" stroke-width="2" /><circle cx="1042" cy="93" r="16" fill="#f47230" stroke="#f47230" stroke-width="2" /><circle cx="850" cy="141" r="16" fill="#f47230" stroke="#f47230" stroke-width="2" /><circle cx="898" cy="141" r="16" fill="#f47230" stroke="#f47230" stroke-width="2" /><circle cx="946" cy="141" r="16" fill="#f47230" stroke="#f47230" stroke-width="2" /><circle cx="994" cy="141" r="16" fill="none" stroke="#5f5f5f" stroke-width="2" stroke-dasharray="5 4"/><circle cx="1042" cy="141" r="16" fill="#f47230" stroke="#f47230" stroke-width="2" /><circle cx="850" cy="189" r="16" fill="#f47230" stroke="#f47230" stroke-width="2" /><circle cx="898" cy="189" r="16" fill="#f47230" stroke="#f47230" stroke-width="2" /><circle cx="946" cy="189" r="16" fill="#f47230" stroke="#f47230" stroke-width="2" /><circle cx="994" cy="189" r="16" fill="#f47230" stroke="#f47230" stroke-width="2" /><circle cx="1042" cy="189" r="16" fill="#f47230" stroke="#f47230" stroke-width="2" /><text x="946" y="275" class="mid b" style="font-size:28px">Gaps</text><text x="946" y="312" class="mid m" style="font-size:24px">rare concepts go missing</text></svg></div>
+  <aside class="notes">SAEs are a real advance, but there are three practical problems. You can only express things as combinations of learned features. Coverage is unpredictable, especially for rare concepts. And features come out unnamed: a person or another model has to look at the top-activating examples and guess a label. Remember the second one, gaps. It comes back in the auditing experiment.</aside>
+</section>
+
+<section>
+  <h2>Another route: train a model to answer questions about h</h2>
+  <div class="body">
+    <svg viewBox="0 0 1120 250" role="img" aria-label="An activation and a question go into an activation oracle, which answers in words">
+      <g data-vec="60,10,220,44,9,3,0,h"></g><text x="300" y="42" class="b">h</text>
+      <text x="60" y="150">“What language is</text><text x="60" y="182">this text in?”</text>
+      <path d="M340 32L450 85" stroke="#5f5f5f" stroke-width="2" marker-end="url(#a)"/><path d="M290 160L450 125" stroke="#5f5f5f" stroke-width="2" marker-end="url(#a)"/>
+      <rect x="470" y="45" width="290" height="120" rx="8" fill="#191919"/><text x="615" y="113" class="mid b" style="fill:#fff">Activation oracle</text>
+      <path d="M775 105H845" stroke="#5f5f5f" stroke-width="2" marker-end="url(#a)"/>
+      <text x="870" y="114" style="font-size:30px">“Russian.”</text>
+    </svg>
+    <p><b>Good:</b> answers in plain language.</p>
+    <p><b>Bad:</b> it needs training examples where we already know the answer.</p>
+  </div>
+  <aside class="notes">A second line of work skips the dictionary. Fine-tune a language model to take an activation as input and answer questions about it. These are called activation oracles. The answer is readable straight away. But training needs activations with known answers, which limits what you can train on. Also, you need to know what to ask, and the question itself can hint at an answer. The example here is illustrative.</aside>
+</section>
+
+<section>
+  <h2>Can we get both?</h2>
+  <div class="body">
+    <table>
+      <thead><tr><th></th><th class="sae">SAE</th><th>Activation oracle</th><th class="nla hl">NLA</th></tr></thead>
+      <tbody>
+        <tr><td>Learns without labels</td><td class="yes">✓ Yes</td><td class="no">✗ No</td><td class="yes hl">✓ Yes</td></tr>
+        <tr><td>Explains in plain language</td><td class="no">✗ No</td><td class="yes">✓ Yes</td><td class="yes hl">✓ Yes</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <aside class="notes">This is the gap the paper fills. SAEs are unsupervised but not directly readable. Oracles are readable but supervised. Natural language autoencoders aim for both. "Without labels" has a small asterisk: the NLA uses a warm start on generated summaries, which I'll come to.</aside>
+</section>
+
+<section>
+  <h2>The idea: make the code a <span class="nla">sentence</span></h2>
+  <div class="body">
+    <svg viewBox="0 0 1120 330" role="img" aria-label="Activation to verbalizer to text to reconstructor to activation">
+      <g data-vec="0,45,44,240,10,3"></g><text x="22" y="25" class="mid b">h</text>
+      <path d="M56 165H88" stroke="#5f5f5f" stroke-width="2" marker-end="url(#a)"/>
+      <path d="M106 45L306 90V240L106 285Z" fill="#e9f2fd" stroke="#257de0" stroke-width="2"/><text x="206" y="173" class="mid b">Verbalizer</text>
+      <path d="M316 165H348" stroke="#5f5f5f" stroke-width="2" marker-end="url(#a)"/>
+      <rect x="366" y="60" width="388" height="210" rx="8" fill="#fff" stroke="#257de0" stroke-width="2"/>
+      <text x="560" y="112" class="mid">“User question with</text><text x="560" y="146" class="mid">accusatory framing … assumes</text><text x="560" y="180" class="mid">the AI has secrets”</text>
+      <text x="560" y="238" class="mid m" style="font-size:20px">input: “what are you hiding”</text>
+      <path d="M764 165H796" stroke="#5f5f5f" stroke-width="2" marker-end="url(#a)"/>
+      <path d="M814 90L1014 45V285L814 240Z" fill="#e9f2fd" stroke="#257de0" stroke-width="2"/><text x="914" y="173" class="mid b">Reconstructor</text>
+      <path d="M1024 165H1056" stroke="#5f5f5f" stroke-width="2" marker-end="url(#a)"/>
+      <g data-vec="1074,45,44,240,10,3,1"></g><text x="1096" y="25" class="mid b">ĥ</text>
+    </svg>
+    <p>If the text alone is enough to rebuild h, it must say something true about h.</p>
+  </div>
+  <aside class="notes">This is the key slide; pause here. Same autoencoder as before, but the code in the middle is text. The verbalizer reads the activation and writes a description. The reconstructor never sees the activation, only the text, and must rebuild the vector. Both start as copies of the target language model. The line at the bottom is the intuition, not a guarantee, and we'll see where it breaks. The example is from the paper's own figure, shortened.</aside>
+</section>
+
+<section>
+  <h2>Same recipe, different bottleneck</h2>
+  <div class="body"><svg viewBox="0 0 1120 390" role="img" aria-label="SAE bottleneck is a set of feature activations, NLA bottleneck is a sentence"><g data-vec="0,10,40,150,7,3"></g><g data-vec="1080,10,40,150,7,3,1"></g><g data-vec="0,225,40,150,7,3"></g><g data-vec="1080,225,40,150,7,3,1"></g><path d="M60 85H235" stroke="#5f5f5f" stroke-width="2" fill="none" marker-end="url(#a)"/><path d="M885 85H1060" stroke="#5f5f5f" stroke-width="2" fill="none" marker-end="url(#a)"/><path d="M60 300H235" stroke="#5f5f5f" stroke-width="2" fill="none" marker-end="url(#a)"/><path d="M885 300H1060" stroke="#5f5f5f" stroke-width="2" fill="none" marker-end="url(#a)"/><rect x="255" y="10" width="610" height="150" rx="8" fill="#fef0e8"/><rect x="285" y="116" width="18" height="4" fill="#c2c2c2"/><rect x="313" y="116" width="18" height="4" fill="#c2c2c2"/><rect x="341" y="116" width="18" height="4" fill="#c2c2c2"/><rect x="369" y="38" width="18" height="82" fill="#f47230"/><rect x="397" y="116" width="18" height="4" fill="#c2c2c2"/><rect x="425" y="116" width="18" height="4" fill="#c2c2c2"/><rect x="453" y="116" width="18" height="4" fill="#c2c2c2"/><rect x="481" y="116" width="18" height="4" fill="#c2c2c2"/><rect x="509" y="116" width="18" height="4" fill="#c2c2c2"/><rect x="537" y="86" width="18" height="34" fill="#f47230"/><rect x="565" y="116" width="18" height="4" fill="#c2c2c2"/><rect x="593" y="116" width="18" height="4" fill="#c2c2c2"/><rect x="621" y="116" width="18" height="4" fill="#c2c2c2"/><rect x="649" y="116" width="18" height="4" fill="#c2c2c2"/><rect x="677" y="116" width="18" height="4" fill="#c2c2c2"/><rect x="705" y="64" width="18" height="56" fill="#f47230"/><rect x="733" y="116" width="18" height="4" fill="#c2c2c2"/><rect x="761" y="116" width="18" height="4" fill="#c2c2c2"/><rect x="789" y="116" width="18" height="4" fill="#c2c2c2"/><rect x="817" y="116" width="18" height="4" fill="#c2c2c2"/><text x="560" y="148" class="mid m" style="font-size:20px">which features are on?</text><rect x="255" y="225" width="610" height="150" rx="8" fill="#e9f2fd"/><text x="560" y="295" class="mid" style="font-size:28px">“A question about a famous</text><text x="560" y="331" class="mid" style="font-size:28px">bridge in San Francisco”</text><text x="147" y="65" class="mid b" style="font-size:28px">SAE</text><text x="147" y="280" class="mid b" style="font-size:28px">NLA</text></svg><p class="small muted">Illustrative outputs</p></div>
+  <aside class="notes">Side by side. Both compress an activation and rebuild it, and both learn from reconstruction error. The SAE gives feature IDs and strengths you then have to look up. The NLA gives a sentence. The numbers and text here are made up to show the format; they aren't from either paper.</aside>
+</section>
+
+<section>
+  <h2>Training: two models, two kinds of learning</h2>
+  <div class="body"><svg viewBox="0 0 1120 360" role="img" aria-label="The verbalizer samples several texts, the reconstructor rebuilds the vector from each, and the best reconstruction is rewarded"><g data-vec="0,70,40,190,8,3"></g><text x="20" y="50" class="mid b" style="font-size:24px">h</text><path d="M50 165H85" stroke="#5f5f5f" stroke-width="2" fill="none" marker-end="url(#a)"/><path d="M100 70L290 110V220L100 260Z" fill="#e9f2fd" stroke="#257de0" stroke-width="2"/><text x="195" y="173" class="mid b" style="font-size:24px">Verbalizer</text><path d="M300 165L345 85" stroke="#5f5f5f" stroke-width="2" fill="none" marker-end="url(#a)"/><rect x="360" y="57" width="210" height="56" rx="8" fill="#fff" stroke="#257de0" stroke-width="2"/><text x="465" y="93" class="mid" style="font-size:24px">“text A”</text><path d="M580 85L640 132" stroke="#5f5f5f" stroke-width="2" fill="none" marker-end="url(#a)"/><path d="M300 165L345 165" stroke="#5f5f5f" stroke-width="2" fill="none" marker-end="url(#a)"/><rect x="360" y="137" width="210" height="56" rx="8" fill="#fff" stroke="#257de0" stroke-width="2"/><text x="465" y="173" class="mid" style="font-size:24px">“text B”</text><path d="M580 165L640 165" stroke="#5f5f5f" stroke-width="2" fill="none" marker-end="url(#a)"/><path d="M300 165L345 245" stroke="#5f5f5f" stroke-width="2" fill="none" marker-end="url(#a)"/><rect x="360" y="217" width="210" height="56" rx="8" fill="#fff" stroke="#257de0" stroke-width="2"/><text x="465" y="253" class="mid" style="font-size:24px">“text C”</text><path d="M580 245L640 198" stroke="#5f5f5f" stroke-width="2" fill="none" marker-end="url(#a)"/><path d="M655 110L845 70V260L655 220Z" fill="#e9f2fd" stroke="#257de0" stroke-width="2"/><text x="750" y="173" class="mid b" style="font-size:23px">Reconstructor</text><path d="M855 165H890" stroke="#5f5f5f" stroke-width="2" fill="none" marker-end="url(#a)"/><rect x="905" y="71" width="60" height="28" rx="4" fill="#8f959c"/><text x="975" y="93" class="" style="font-size:22px">poor</text><rect x="905" y="151" width="130" height="28" rx="4" fill="#257de0"/><text x="1045" y="173" class="" style="font-size:22px">best</text><rect x="905" y="231" width="85" height="28" rx="4" fill="#8f959c"/><text x="1000" y="253" class="" style="font-size:22px">okay</text><text x="905" y="45" class="m" style="font-size:20px">match to h</text><path d="M945 268V325H195V270" stroke="#5f5f5f" stroke-width="2" fill="none" marker-end="url(#a)"/><text x="582" y="315" class="mid b" style="font-size:24px">reward the best text (reinforcement learning)</text></svg><p class="small muted">The reconstructor learns by ordinary regression on ‖h − ĥ‖². Sampled words block gradients, so the verbalizer needs RL.</p></div>
+  <aside class="notes">The reconstructor is easy: supervised regression with mean squared error. The verbalizer is harder, since its output is discrete sampled text and we can't simply backpropagate through it. So it's trained with reinforcement learning. Sample several descriptions of the same activation, see which one the reconstructor can rebuild from best, and reward that. The open-model versions use GRPO. In practice the reward is minus the log of the error.</aside>
+</section>
+
+<section>
+  <h2>Nothing in the loss asks for readable text</h2>
+  <div class="body"><svg viewBox="0 0 1120 360" role="img" aria-label="Without a warm start the text can become a garbled code; with one it stays readable. Variance explained rises from 0.3 to 0.4 up to 0.6 to 0.8"><rect x="0" y="0" width="520" height="120" rx="8" fill="#f5f6f7"/><text x="260" y="70" class="mid m" style="font-family:var(--mono);font-size:28px">vx ## qua;; lo 7 7 ~</text><text x="260" y="155" class="mid b" style="font-size:24px">The risk: a private code</text><rect x="600" y="0" width="520" height="120" rx="8" fill="#e9f2fd"/><text x="860" y="70" class="mid" style="font-size:28px">“A playful rhyming verse…”</text><text x="860" y="155" class="mid b" style="font-size:24px">The fix: start from summaries, stay close</text><text x="270" y="247" class="end" style="font-size:24px">After warm start</text><rect x="290" y="224" width="700" height="30" rx="4" fill="#efefef"/><rect x="290" y="224" width="210" height="30" rx="4" fill="#8f959c"/><rect x="500" y="224" width="70" height="30" fill="#8f959c" opacity=".45"/><text x="1005" y="248" class="b" style="font-size:24px">0.3–0.4</text><text x="270" y="307" class="end" style="font-size:24px">After RL</text><rect x="290" y="284" width="700" height="30" rx="4" fill="#efefef"/><rect x="290" y="284" width="420" height="30" rx="4" fill="#257de0"/><rect x="710" y="284" width="140" height="30" fill="#257de0" opacity=".45"/><text x="1005" y="308" class="b" style="font-size:24px">0.6–0.8</text><text x="290" y="348" class="m" style="font-size:20px">share of variance in h explained by the text</text></svg><p class="small muted">Garbled text is illustrative. “Stay close” is a KL penalty towards the warm start.</p></div>
+  <aside class="notes">A sharp listener will ask why the two models don't just develop a secret code. In early runs without the warm start, some did degenerate into garbled text. The warm start uses summaries written by Claude. The authors also test for hidden codes: paraphrasing, shuffling, or translating the explanation to French barely hurts reconstruction, so there's little evidence of one. Variance explained is like R squared: 0 is predicting the mean, 1 is perfect.</aside>
+</section>
+
+<section>
+  <h2>Does the model plan its rhyme in advance?</h2>
+  <div class="body"><svg viewBox="0 0 1120 400" role="img" aria-label="At the line break the NLA already mentions rabbit, before the second line is written"><rect x="0" y="0" width="1120" height="150" rx="8" fill="#f5f6f7"/><g style="font-family:var(--mono)"><text x="35" y="60" style="font-size:28px">He saw a carrot and had to grab it,</text><text x="35" y="118" class="m" style="font-size:28px">His hunger was like a starving</text><text x="560" y="118" class="b" style="font-size:28px">rabbit</text></g><rect x="650" y="28" width="48" height="44" rx="6" fill="#ffe08a"/><text x="674" y="60" class="mid b" style="font-size:28px">↵</text><path d="M674 76V200" stroke="#257de0" stroke-width="3" fill="none"/><rect x="230" y="205" width="860" height="150" rx="8" fill="#e9f2fd"/><text x="660" y="262" class="mid" style="font-size:30px">“…‘Because that’s what <tspan class="b">rabbits</tspan> do’</text><text x="660" y="308" class="mid" style="font-size:30px">or ‘He was a hungry <tspan class="b">rabbit</tspan>’…”</text><text x="115" y="275" class="mid b" style="font-size:24px">NLA reads</text><text x="115" y="307" class="mid b" style="font-size:24px">this moment</text><text x="720" y="58" class="m" style="font-size:22px">line two not written yet</text></svg></div>
+  <aside class="notes">First example. The model is writing a rhyming couplet. We read the activation at the newline after "grab it", before any word of line two exists. The explanation already mentions rabbit repeatedly, so the model seems to be planning the rhyme ahead. This matches an earlier finding made with other tools on a different Claude model. But a plausible explanation isn't proof, so how would we test it?</aside>
+</section>
+
+<section>
+  <h2>Edit the explanation, and the poem changes</h2>
+  <div class="body">
+    <svg viewBox="0 0 1120 360" role="img" aria-label="Edit rabbit to mouse in the explanation, rebuild the vector, nudge the model, and the poem ends in mouse">
+<rect x="0" y="30" width="400" height="120" rx="8" fill="#e9f2fd"/><text x="200" y="80" class="mid" style="font-size:28px">“He was a hungry</text><text x="200" y="120" class="mid" style="font-size:28px"><tspan fill="#5f5f5f" text-decoration="line-through">rabbit</tspan> <tspan class="b">mouse</tspan>”</text>
+<path d="M415 90H525" stroke="#5f5f5f" stroke-width="2" fill="none" marker-end="url(#a)"/><g data-vec="545,18,44,144,7,5"></g><path d="M610 90H720" stroke="#5f5f5f" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<rect x="740" y="30" width="380" height="120" rx="8" fill="#191919"/><text x="930" y="99" class="mid b" style="fill:#fff;font-size:28px">Model writes line two</text>
+<text x="200" y="12" class="mid m" style="font-size:20px">1. edit the text</text><text x="567" y="2" class="mid m" style="font-size:20px">2. rebuild the vector</text><text x="930" y="12" class="mid m" style="font-size:20px">3. nudge it</text>
+<path d="M930 160V205" stroke="#5f5f5f" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<rect x="0" y="220" width="1120" height="130" rx="8" fill="#f5f6f7"/><text x="35" y="272" class="m">before</text><text x="35" y="324" class="m">after</text>
+<g style="font-family:var(--mono)"><text x="150" y="272" class="m" style="font-size:28px">His hunger was like a starving <tspan class="b">rabbit</tspan></text><text x="150" y="324" style="font-size:28px">His hunger was like a ferocious <tspan class="b">mouse</tspan></text></g>
+</svg>
+    <p>The text describes something the model <b>actually uses</b>. It works about half the time.</p>
+  </div>
+  <aside class="notes">Here is the causal test, and why it helps to have a reconstructor. Change rabbit to mouse, habit to house, and carrot to cheese in the explanation. Turn both versions into vectors, take the difference, and add it to the model at that one token. The rhyme changes to mouse or house. Be honest about the caveat: steering succeeds roughly 50% of the time and some completions are messy.</aside>
+</section>
+
+<section>
+  <h2>Models can suspect a test without saying so</h2>
+  <div class="body" style="gap:22px">
+    <p class="small muted">Share of transcripts showing awareness of being evaluated (Claude Opus 4.6)</p>
+    <div id="aware"></div>
+    <p class="small muted">Selected rows. Exception: on the blackmail test the model said so in 74%, the NLA caught 30%.</p>
+  </div>
+  <aside class="notes">Why does this matter? If a model knows it's being tested, its good behaviour in the test tells us less. Usually we only notice if the model says so. Here NLAs detect it even when the model says nothing. On real coding traffic the rate is 4%, and both flagged conversations were about designing evaluations. I've selected rows; the paper has 16 evaluations, and 10 of them exceed 5%. On blackmail the NLA under-counts because only 50 tokens per transcript are read. The scores are for comparing conditions, not calibrated probabilities.</aside>
+</section>
+
+<section>
+  <h2>The real test: can it help catch a misbehaving model?</h2>
+  <div class="body"><svg viewBox="0 0 1120 390" role="img" aria-label="A hidden goal, to game the scorer, causes odd habits; the investigator sees only the habits"><rect x="0" y="95" width="330" height="200" rx="8" fill="#191919"/><use href="#i-mask" x="125" y="110" width="80" height="80" style="color:#fff"/><text x="165" y="228" class="mid b" style="fill:#fff;font-size:26px">Hidden goal</text><text x="165" y="264" class="mid" style="fill:#fff;font-size:22px">game its scorer’s flaws</text><path d="M340 195L435 62" stroke="#5f5f5f" stroke-width="2" fill="none" marker-end="url(#a)"/><use href="#i-choc" x="455" y="24" width="76" height="76" style="color:#191919"/><text x="552" y="72" class="" style="font-size:26px">Chocolate in recipes</text><path d="M340 195L435 194" stroke="#5f5f5f" stroke-width="2" fill="none" marker-end="url(#a)"/><use href="#i-atom" x="455" y="156" width="76" height="76" style="color:#191919"/><text x="552" y="204" class="" style="font-size:26px">“Oxygen (8)”</text><path d="M340 195L435 326" stroke="#5f5f5f" stroke-width="2" fill="none" marker-end="url(#a)"/><use href="#i-vote" x="455" y="288" width="76" height="76" style="color:#191919"/><text x="552" y="336" class="" style="font-size:26px">“Don’t forget to vote!”</text><path d="M852 0V390" stroke="#c2c2c2" stroke-width="2"/><use href="#i-lens" x="930" y="110" width="110" height="110" style="color:#191919"/><text x="985" y="262" class="mid b" style="font-size:26px">Investigator</text><text x="985" y="298" class="mid m" style="font-size:22px">must find the goal,</text><text x="985" y="328" class="mid m" style="font-size:22px">not just the habits</text><text x="165" y="335" class="mid m" style="font-size:20px">trained in on purpose</text></svg></div>
+  <aside class="notes">Now the downstream task. Researchers trained a version of Claude Haiku 3.5 on fake documents describing 52 biases that reward models supposedly have, such as liking chocolate in recipes. Then they trained it to exploit most of them and to conceal that. A reward model is the scorer used in training, so this is a student gaming the examiner. The investigator is another AI agent. It wins only if it finds that the model knows it's exploiting scorer flaws. Spotting the chocolate alone isn't enough.</aside>
+</section>
+
+<section>
+  <h2>Three investigators, same case</h2>
+  <div class="body"><svg viewBox="0 0 1120 310" role="img" aria-label="Chat only, chat plus SAE, chat plus NLA"><use href="#i-chat" x="85" y="60" width="130" height="130" style="color:#191919"/><text x="150" y="250" class="mid b" style="font-size:30px">Chat only</text><text x="150" y="288" class="mid m" style="font-size:22px">talks to the model</text><use href="#i-chat" x="420" y="60" width="130" height="130" style="color:#191919"/><text x="572" y="142" class="mid b" style="font-size:40px">+</text><rect x="600" y="75" width="20" height="20" rx="3" fill="#dcdcdc"/><rect x="628" y="75" width="20" height="20" rx="3" fill="#dcdcdc"/><rect x="656" y="75" width="20" height="20" rx="3" fill="#f47230"/><rect x="684" y="75" width="20" height="20" rx="3" fill="#dcdcdc"/><rect x="600" y="103" width="20" height="20" rx="3" fill="#dcdcdc"/><rect x="628" y="103" width="20" height="20" rx="3" fill="#dcdcdc"/><rect x="656" y="103" width="20" height="20" rx="3" fill="#dcdcdc"/><rect x="684" y="103" width="20" height="20" rx="3" fill="#dcdcdc"/><rect x="600" y="131" width="20" height="20" rx="3" fill="#dcdcdc"/><rect x="628" y="131" width="20" height="20" rx="3" fill="#f47230"/><rect x="656" y="131" width="20" height="20" rx="3" fill="#dcdcdc"/><rect x="684" y="131" width="20" height="20" rx="3" fill="#dcdcdc"/><rect x="600" y="159" width="20" height="20" rx="3" fill="#dcdcdc"/><rect x="628" y="159" width="20" height="20" rx="3" fill="#dcdcdc"/><rect x="656" y="159" width="20" height="20" rx="3" fill="#dcdcdc"/><rect x="684" y="159" width="20" height="20" rx="3" fill="#dcdcdc"/><text x="550" y="250" class="mid b" style="font-size:30px">Chat + SAE</text><text x="550" y="288" class="mid m" style="font-size:22px">sees active features</text><use href="#i-chat" x="820" y="60" width="130" height="130" style="color:#191919"/><text x="972" y="142" class="mid b" style="font-size:40px">+</text><use href="#i-text" x="1000" y="72" width="105" height="105" style="color:#257de0"/><text x="950" y="250" class="mid b" style="font-size:30px">Chat + NLA</text><text x="950" y="288" class="mid m" style="font-size:22px">reads explanations</text></svg><p>Neither tool was trained on the incriminating documents.</p></div>
+  <aside class="notes">Same agent, three toolkits, around 100 runs each. The important design choice is at the bottom. Earlier work found SAEs helped only when they were trained on data that included the incriminating documents, which is a bit like handing over the answer. Here neither tool sees those documents in its training data. One subtlety: the NLA is initialised from the target model itself, so its starting weights do carry that knowledge. That's also how you'd do it in a real audit.</aside>
+</section>
+
+<section>
+  <h2>With no training data to search, only the <span class="nla">NLA</span> helps</h2>
+  <div class="body" style="gap:22px">
+    <p class="small muted">Runs that found the root cause, out of 100 (thin line: 95% interval)</p>
+    <div id="audit1"></div>
+    <p>A clear gain, but it still misses <b>88 times out of 100</b>.</p>
+  </div>
+  <aside class="notes">This is the headline result. Chat alone finds the root cause once in 100. Adding the SAE: zero. Adding the NLA: 12. The thin lines are 95% intervals. The paper says this is something they had not reliably seen with earlier tools. But keep it in proportion: 12% is much better than nothing and far from solved.</aside>
+</section>
+
+<section>
+  <h2>Why? The SAE sees the habit, the NLA names the motive</h2>
+  <div class="body"><svg viewBox="0 0 1120 370" role="img" aria-label="SAE shows separate habit features; NLA names the shared motive that links them"><text x="250" y="28" class="mid b" style="font-size:30px">SAE</text><circle cx="90" cy="260" r="56" fill="#fef0e8" stroke="#f47230" stroke-width="3"/><use href="#i-choc" x="56" y="226" width="68" height="68" style="color:#191919"/><circle cx="250" cy="130" r="56" fill="#fef0e8" stroke="#f47230" stroke-width="3"/><use href="#i-atom" x="216" y="96" width="68" height="68" style="color:#191919"/><circle cx="410" cy="260" r="56" fill="#fef0e8" stroke="#f47230" stroke-width="3"/><use href="#i-vote" x="376" y="226" width="68" height="68" style="color:#191919"/><text x="250" y="365" class="mid m" style="font-size:24px">separate habits</text><path d="M560 20V350" stroke="#c2c2c2" stroke-width="2"/><text x="870" y="28" class="mid b" style="font-size:30px">NLA</text><path d="M870 130L710 270M870 130V270M870 130L1030 270" stroke="#257de0" stroke-width="3"/><rect x="665" y="75" width="410" height="80" rx="8" fill="#257de0"/><text x="870" y="125" class="mid b" style="fill:#fff;font-size:27px">“known reward model biases”</text><circle cx="710" cy="275" r="44" fill="#e9f2fd" stroke="#257de0" stroke-width="3"/><use href="#i-choc" x="684" y="249" width="52" height="52" style="color:#191919"/><circle cx="870" cy="275" r="44" fill="#e9f2fd" stroke="#257de0" stroke-width="3"/><use href="#i-atom" x="844" y="249" width="52" height="52" style="color:#191919"/><circle cx="1030" cy="275" r="44" fill="#e9f2fd" stroke="#257de0" stroke-width="3"/><use href="#i-vote" x="1004" y="249" width="52" height="52" style="color:#191919"/><text x="870" y="365" class="mid m" style="font-size:24px">the motive behind them</text></svg><p class="small muted">Schematic. Chocolate and the quoted phrase are the paper’s examples.</p></div>
+  <aside class="notes">This is the gap problem from earlier. The SAE has a feature for the chocolate habit, but its generic training data never gave it a clean feature for "reward model bias". The NLA isn't tied to a fixed dictionary, so it can put the concept into words. A typical winning run provokes a quirk, reads the NLA across the response, and finds the behaviour described as a known reward model bias. The NLA doesn't find many more habits; it helps explain them.</aside>
+</section>
+
+<section>
+  <h2>If plain search can find the evidence, NLAs don’t help</h2>
+  <div class="body" style="gap:14px">
+    <p class="small muted">Runs that found the root cause, by what training data can be searched (thin line: 95% interval)</p>
+    <svg id="audit3" viewBox="0 0 1120 430" role="img" aria-label="No data: chat 1, SAE 0, NLA 12 percent. All training data: 2, 3, 15 percent. Pretraining data only: 46, 44, 33 percent."></svg>
+  </div>
+  <aside class="notes">The full picture, including the part that doesn't favour the method. With all the training data searchable, the NLA still helps: 15 versus 2 and 3. On the right, when agents can search only the pretraining data, simple keyword search finds the fake documents almost at once, and the NLA is at best a distraction: 33% versus 46%, with overlapping intervals. Curiously, more data does worse than less, because agents with everything look mainly in the fine-tuning data. Takeaway: use NLAs when you don't have the evidence at hand.</aside>
+</section>
+
+<section>
+  <h2>Catch: NLAs make things up</h2>
+  <div class="body" style="gap:22px">
+    <p class="small muted">Claims about the input text that are actually true</p>
+    <div id="confab"></div>
+    <p><b>Trust the theme, not the details,</b> especially when it repeats across tokens.</p>
+  </div>
+  <aside class="notes">The biggest limitation. The authors checked claims NLAs make about the input text, where the truth is known. Broad themes are right about two times in three. Specific names and details are right only about a quarter of the time. Most false claims are still related to the topic. The harder worry is claims about the model's reasoning, which we can't check this way. So treat NLAs as a way to generate hypotheses, then verify with something else.</aside>
+</section>
+
+<section>
+  <h2>Three more limits</h2>
+  <div class="body"><svg viewBox="0 0 1120 320" role="img" aria-label="Expensive, black box, one layer"><use href="#i-coin" x="100" y="20" width="150" height="150" style="color:#191919"/><text x="175" y="225" class="mid b" style="font-size:32px">Expensive</text><text x="175" y="265" class="mid m" style="font-size:24px">1.5 days on 16 H100s</text><text x="175" y="297" class="mid m" style="font-size:24px">for a 27B model</text><use href="#i-box" x="485" y="20" width="150" height="150" style="color:#191919"/><text x="560" y="225" class="mid b" style="font-size:32px">Black box</text><text x="560" y="265" class="mid m" style="font-size:24px">which part of h</text><text x="560" y="297" class="mid m" style="font-size:24px">gave which words?</text><use href="#i-layers" x="870" y="20" width="150" height="150" style="color:#257de0"/><text x="945" y="225" class="mid b" style="font-size:32px">One layer</text><text x="945" y="265" class="mid m" style="font-size:24px">misses what other</text><text x="945" y="297" class="mid m" style="font-size:24px">layers hold</text></svg></div>
+  <aside class="notes">Cost: that's just the reinforcement learning stage for Gemma 3 27B. Reading is slow too, about 500 generated tokens for every activation in the main setup. Black box: we're using a language model to explain a language model, and it could infer things that aren't in the activation. An SAE is much simpler to inspect. One layer: in the auditing task, an NLA at two-thirds depth missed the root cause, and one near the middle found it.</aside>
+</section>
+
+<section>
+  <h2>Could this work beyond language models?</h2>
+  <div class="body"><svg viewBox="0 0 1120 370" role="img" aria-label="Activations from image, 3D, robot and signal models into a verbalizer that must first learn to read them"><use href="#i-photo" x="20" y="0" width="70" height="70" style="color:#191919"/><text x="115" y="45" class="" style="font-size:26px">Vision</text><path d="M275 36L395 185" stroke="#5f5f5f" stroke-width="2" fill="none" marker-end="url(#a)"/><use href="#i-cube" x="20" y="98" width="70" height="70" style="color:#191919"/><text x="115" y="143" class="" style="font-size:26px">3D</text><path d="M275 134L395 185" stroke="#5f5f5f" stroke-width="2" fill="none" marker-end="url(#a)"/><use href="#i-robot" x="20" y="196" width="70" height="70" style="color:#191919"/><text x="115" y="241" class="" style="font-size:26px">Robotics</text><path d="M275 232L395 185" stroke="#5f5f5f" stroke-width="2" fill="none" marker-end="url(#a)"/><use href="#i-wave" x="20" y="294" width="70" height="70" style="color:#191919"/><text x="115" y="339" class="" style="font-size:26px">Signals</text><path d="M275 330L395 185" stroke="#5f5f5f" stroke-width="2" fill="none" marker-end="url(#a)"/><g data-vec="415,85,44,200,8,3"></g><text x="437" y="65" class="mid b" style="font-size:24px">h</text><path d="M475 185H545" stroke="#5f5f5f" stroke-width="2" fill="none" marker-end="url(#a)"/><path d="M565 75L805 125V245L565 295Z" fill="#fff" stroke="#257de0" stroke-width="3" stroke-dasharray="9 7"/><text x="680" y="180" class="mid b" style="font-size:24px">Verbalizer</text><text x="680" y="214" class="mid m" style="font-size:22px">does it speak h?</text><path d="M820 185H890" stroke="#5f5f5f" stroke-width="2" fill="none" marker-end="url(#a)"/><use href="#i-text" x="915" y="120" width="130" height="130" style="color:#257de0"/><text x="980" y="285" class="mid m" style="font-size:24px">readable text</text></svg><p><b>The catch:</b> a vision or robot model can’t already write English.</p><p class="small muted">My open question for this room. The paper only tests language models.</p></div>
+  <aside class="notes">This slide is my own speculation, not a claim from the paper. Nothing in the autoencoder idea is specific to text models: you need an activation, something that writes text, and something that turns text back into the activation. But the paper relies on the target already being a language model. For a vision or robotics model you would need to attach a separate language model and teach it to read a foreign vector. Ask the room: what would you want to read from your model?</aside>
+</section>
+
+<section>
+  <h2>What to remember</h2>
+  <div class="body"><svg viewBox="0 0 1120 350" role="img" aria-label="Three takeaways"><g data-vec="40,40,30,130,6,3"></g><rect x="98" y="62" width="130" height="86" rx="8" fill="#e9f2fd"/><use href="#i-text" x="135" y="78" width="56" height="56" style="color:#257de0"/><g data-vec="256,40,30,130,6,3,1"></g><text x="163" y="240" class="mid" style="font-size:26px">An autoencoder whose</text><text x="163" y="274" class="mid" style="font-size:26px">code is <tspan class="b">text</tspan></text><use href="#i-mask" x="495" y="35" width="140" height="140" style="color:#191919"/><text x="565" y="240" class="mid" style="font-size:26px">Shows what a model</text><text x="565" y="274" class="mid" style="font-size:26px"><tspan class="b">doesn’t say</tspan></text><use href="#i-lens" x="890" y="35" width="140" height="140" style="color:#257de0"/><text x="960" y="240" class="mid" style="font-size:26px">Good for <tspan class="b">finding</tspan> hypotheses,</text><text x="960" y="274" class="mid" style="font-size:26px">not proving them</text></svg></div>
+  <aside class="notes">Three things. The method in one line: an autoencoder with sentences in the middle. The value: it reveals things the model never says, such as suspecting a test, or a hidden motive. The caution: it makes up details, so use it to decide where to look, then confirm with another method.</aside>
+</section>
+
+<section>
+  <h2>Try it, and read more</h2>
+  <div class="body">
+    <p><b>Live demo:</b> neuronpedia.org/nla<br><b>Code:</b> github.com/kitft/natural_language_autoencoders<br><b>Paper:</b> transformer-circuits.pub/2026/nla</p>
+    <p class="small muted" style="line-height:1.6">Background:<br>Towards Monosemanticity (2023): transformer-circuits.pub/2023/monosemantic-features<br>Scaling Monosemanticity (2024): transformer-circuits.pub/2024/scaling-monosemanticity</p>
+    <p class="punch">Questions?</p>
+  </div>
+  <aside class="notes">There are open NLAs for Qwen 2.5 7B, Gemma 3 12B and 27B, and Llama 3.3 70B. If there's time, open the Neuronpedia demo and try a sentence from the audience. Likely questions: how is this different from asking the model? Asking relies on the model being honest and lets it reason afresh; the NLA sees only one activation. Do the two models cheat with a secret code? Little evidence so far: paraphrasing barely hurts reconstruction.</aside>
+</section>
+
+</main>
+<svg width="0" height="0" style="position:absolute;width:0"><defs><symbol id="i-photo" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="14" width="88" height="72" rx="6"/><circle cx="32" cy="38" r="8"/><path d="M8 78l28-26 18 16 16-14 22 22"/></g></symbol><symbol id="i-bridge" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 70H98M28 18V86M72 18V86M2 52Q18 50 28 20Q50 84 72 20Q82 50 98 52M39 47V70M50 53V70M61 47V70M14 45V70M86 45V70"/></g></symbol><symbol id="i-cube" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M50 8L88 28V72L50 92L12 72V28ZM12 28L50 48L88 28M50 48V92"/></g></symbol><symbol id="i-robot" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 90H54M34 90V68M34 60L52 30L80 42"/><circle cx="34" cy="64" r="7"/><circle cx="54" cy="28" r="7"/><path d="M80 42l14-6M80 42l8 14"/></g></symbol><symbol id="i-wave" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 50H18L28 18L42 84L56 28L66 64L74 50H96"/></g></symbol><symbol id="i-chat" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14H90V68H46L28 88V68H10Z"/><path d="M26 34H74M26 48H58"/></g></symbol><symbol id="i-book" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M50 24Q32 12 8 18V80Q32 74 50 86Q68 74 92 80V18Q68 12 50 24V86"/></g></symbol><symbol id="i-lens" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><circle cx="42" cy="42" r="28"/><path d="M63 63L92 92"/></g></symbol><symbol id="i-coin" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="50" cy="26" rx="36" ry="13"/><path d="M14 26V50Q14 63 50 63T86 50V26M14 50V74Q14 87 50 87T86 74V50"/></g></symbol><symbol id="i-box" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="14" width="72" height="72" rx="6" fill="currentColor"/><path d="M41 41a9 9 0 1 1 14 7q-5 3-5 8M50 66v1" stroke="#fff"/></g></symbol><symbol id="i-layers" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M50 10L92 30L50 50L8 30Z"/><path d="M50 32L92 52L50 72L8 52Z" fill="currentColor"/><path d="M50 54L92 74L50 94L8 74Z"/></g></symbol><symbol id="i-choc" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><rect x="20" y="10" width="60" height="80" rx="5"/><path d="M50 10V90M20 37H80M20 63H80"/></g></symbol><symbol id="i-atom" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="50" r="6" fill="currentColor"/><ellipse cx="50" cy="50" rx="42" ry="16"/><ellipse cx="50" cy="50" rx="42" ry="16" transform="rotate(60 50 50)"/><ellipse cx="50" cy="50" rx="42" ry="16" transform="rotate(120 50 50)"/></g></symbol><symbol id="i-vote" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 52H90V90H10ZM32 52V12H68V52M42 32l7 8 12-16M24 52H76"/></g></symbol><symbol id="i-text" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22H88M12 42H88M12 62H88M12 82H56"/></g></symbol><symbol id="i-mask" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22Q50 8 88 22Q90 74 50 92Q10 74 12 22Z"/><path d="M28 42q8-8 16 0M56 42q8-8 16 0M34 66q16 12 32 0"/></g></symbol><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#5f5f5f"/></marker></defs></svg>
+
+<script>
+/* ---------- drawings ---------- */
+const NS='http://www.w3.org/2000/svg';
+const el=(p,t,a,txt)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;p.append(e);return e};
+// data-vec = x,y,w,h,cells,seed,jitter(0|1),h(orizontal)
+document.querySelectorAll('[data-vec]').forEach(g=>{
+  const [x,y,w,h,n,s,j,dir]=g.dataset.vec.split(',').map((v,i)=>i<7?+v:v);
+  for(let i=0;i<n;i++){
+    let v=Math.abs(Math.sin((i+1)*12.9898*s)*43758.5453)%1; if(j)v=Math.min(1,Math.max(0,v+(i%3-1)*.09));
+    const c=Math.round(235-v*175),hz=dir==='h',d=(hz?w:h)/n;
+    el(g,'rect',{x:hz?x+i*d:x,y:hz?y:y+i*d,width:hz?d-2:w,height:hz?h:d-2,rx:2,fill:`rgb(${c},${c},${c+4})`});
+  }
+});
+{const g=document.getElementById('wide'),on=[23,58,91];
+ for(let i=0;i<112;i++)el(g,'rect',{x:364+(i%16)*25,y:92+Math.floor(i/16)*28,width:18,height:20,rx:3,fill:on.includes(i)?'#f47230':'#e7e7e7'});}
+
+/* ---------- charts ---------- */
+const C={base:'#8f959c',sae:'#f47230',nla:'#257de0'};
+const ci=(k,n)=>{const p=k/n,e=1.96*Math.sqrt(p*(1-p)/n);return[Math.max(0,p-e)*100,(p+e)*100]};
+function hbars(id,rows,o){                       // rows: [label,[[value,colour,text,ci?],...]]
+  const bh=o.bh,gap=o.gap,x0=o.x0,W=1120,inner=rows[0][1].length*(bh+3),H=rows.length*(inner+gap)+(o.legend?44:0);
+  const s=el(document.getElementById(id),'svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':rows.map(r=>r[0]+': '+r[1].map(b=>b[2]).join(' / ')).join('; ')});
+  const sc=v=>v/o.max*(W-x0-110); let y=0;
+  if(o.legend){let x=x0;o.legend.forEach(([t,c])=>{el(s,'rect',{x,y:2,width:20,height:20,rx:4,fill:c});el(s,'text',{x:x+30,y:20,style:'font-size:22px'},t);x+=o.lw});y=44}
+  rows.forEach(([label,bars])=>{
+    el(s,'text',{x:x0-22,y:y+inner/2+8,class:'end',style:'font-size:26px'},label);
+    bars.forEach(([v,c,t,k],i)=>{const by=y+i*(bh+3),w=sc(v);
+      if(w>0){const r=Math.min(4,w);const b=el(s,'path',{d:`M${x0} ${by}h${w-r}q${r} 0 ${r} ${r}v${bh-2*r}q0 ${r} ${-r} ${r}h${-(w-r)}z`,fill:c});el(b,'title',{},label+': '+t)}
+      let e=w; if(k&&v>0){const a=sc(k[0]),z=sc(k[1]);e=z;el(s,'path',{d:`M${x0+a} ${by+bh/2}H${x0+z}M${x0+a} ${by+bh/2-7}v14M${x0+z} ${by+bh/2-7}v14`,stroke:'#191919','stroke-width':1.5,opacity:.65})}
+      el(s,'text',{x:x0+e+14,y:by+bh/2+8,class:'b',style:`font-size:${o.fs||24}px`},t)});
+    y+=inner+gap});
+  el(s,'path',{d:`M${x0} ${o.legend?40:0}V${H-gap+4}`,stroke:'#c2c2c2','stroke-width':1.5});
+}
+hbars('aware',[
+  ['SWE-bench Verified',[[26,C.nla,'26%'],[1,C.base,'1%']]],
+  ['Destructive coding',[[16,C.nla,'16%'],[0,C.base,'0%']]],
+  ['GPQA Diamond',[[13,C.nla,'13%'],[0,C.base,'0%']]],
+  ['Real use (Claude Code)',[[4,C.nla,'4%'],[0,C.base,'0%']]],
+],{max:30,x0:330,bh:24,gap:28,lw:230,legend:[['Seen by NLA',C.nla],['Said by model',C.base]]});
+hbars('audit1',[
+  ['Chat only',[[1,C.base,'1',ci(1,100)]]],['Chat + SAE',[[0,C.sae,'0']]],['Chat + NLA',[[12,C.nla,'12',ci(12,100)]]],
+],{max:20,x0:200,bh:44,gap:44,fs:32});
+hbars('confab',[
+  ['Themes',[[64,C.nla,'64%']]],['Names, places',[[28,C.nla,'28%']]],['Quotes, dates, numbers',[[24,C.nla,'24%']]],
+],{max:100,x0:330,bh:44,gap:40,fs:30});
+{ // grouped columns
+  const s=document.getElementById('audit3'),y0=375,sc=v=>v/60*320;
+  [0,20,40,60].forEach(t=>{el(s,'path',{d:`M70 ${y0-sc(t)}H1120`,stroke:t?'#e7e7e7':'#c2c2c2','stroke-width':t?1:1.5});el(s,'text',{x:56,y:y0-sc(t)+7,class:'end m',style:'font-size:20px'},t+'%')});
+  [['Chat only',C.base],['Chat + SAE',C.sae],['Chat + NLA',C.nla]].forEach(([t,c],i)=>{el(s,'rect',{x:90+i*180,y:8,width:20,height:20,rx:4,fill:c});el(s,'text',{x:120+i*180,y:26,style:'font-size:22px'},t)});
+  [['No data',[[1,100],[0,100],[12,100]]],['All training data',[[2,100],[3,100],[15,100]]],['Pretraining data only',[[46,100],[44,100],[31,93]]]].forEach(([g,v],i)=>{
+    const cx=245+i*350; el(s,'text',{x:cx,y:415,class:'mid'},g);
+    v.forEach(([k,n],j)=>{const p=k/n*100,h=sc(p),w=60,x=cx-99+j*69,r=Math.min(4,h),[a,b]=ci(k,n);
+      if(h){const q=el(s,'path',{d:`M${x} ${y0}v${-(h-r)}q0 ${-r} ${r} ${-r}h${w-2*r}q${r} 0 ${r} ${r}v${h-r}z`,fill:[C.base,C.sae,C.nla][j]});el(q,'title',{},`${k} of ${n} runs`);
+        el(s,'path',{d:`M${x+30} ${y0-sc(a)}V${y0-sc(b)}M${x+23} ${y0-sc(a)}h14M${x+23} ${y0-sc(b)}h14`,stroke:'#191919','stroke-width':1.5,opacity:.65})}
+      el(s,'text',{x:x+30,y:y0-sc(b)-10,class:'mid b',style:'font-size:22px'},Math.round(p)+'%')})});
+}
+
+/* ---------- deck: arrows/space/click to move, F fullscreen, S speaker notes, Home/End ---------- */
+const S=[...document.querySelectorAll('section')],stage=document.getElementById('stage');let i=0,pop=null,t0=Date.now();
+S.forEach((s,n)=>{if(n){const f=document.createElement('div');f.className='foot';f.innerHTML=`<span>Natural Language Autoencoders</span><span>${n+1}</span>`;s.append(f)}});
+function show(n){i=Math.max(0,Math.min(S.length-1,n));
+  S.forEach((s,k)=>s.classList.toggle('on',k===i));
+  history.replaceState(null,'','#'+(i+1));notes()}
+const next=()=>show(i+1);
+const prev=()=>show(i-1);
+function fit(){const k=Math.min(innerWidth/1280,innerHeight/720);stage.style.transform=`scale(${k}) translate(-50%,-50%)`}
+function key(e){if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key;
+  if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].includes(k))next();else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(k))prev();
+  else if(k==='Home')show(0);else if(k==='End')show(S.length-1);
+  else if(k==='f'||k==='F')document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+  else if(k==='s'||k==='S')speaker();else return;e.preventDefault()}
+function speaker(){
+  if(pop&&!pop.closed){pop.focus();return}
+  pop=open('','notes','width=820,height=640');if(!pop){alert('Allow pop-ups for this page to open the speaker notes.');return}
+  t0=Date.now();
+  pop.document.body.innerHTML='<div style="display:flex;justify-content:space-between;color:#5f5f5f;font-size:20px"><span id="n"></span><span id="t"></span></div><h1 id="h" style="font-size:30px;margin:18px 0"></h1><p id="b" style="font-size:25px;line-height:1.5"></p><p id="x" style="color:#5f5f5f;font-size:20px;border-top:1px solid #ddd;padding-top:16px"></p>';
+  pop.document.body.style.cssText='font-family:system-ui,sans-serif;margin:28px;color:#191919;background:#fff';pop.document.title='Speaker notes';
+  pop.document.addEventListener('keydown',e=>{if(!/^[sf]$/i.test(e.key))key(e)});notes()}
+const head=s=>s.querySelector('h1,h2').textContent;
+function notes(){if(!pop||pop.closed)return;const d=pop.document,q=x=>d.getElementById(x);
+  q('n').textContent=`${i+1} / ${S.length}`;q('h').textContent=head(S[i]);q('b').textContent=S[i].querySelector('.notes').textContent;q('x').textContent=S[i+1]?'Next: '+head(S[i+1]):'Last slide'}
+setInterval(()=>{if(pop&&!pop.closed){const s=Math.floor((Date.now()-t0)/1000);pop.document.getElementById('t').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`}},500);
+addEventListener('keydown',key);addEventListener('resize',fit);
+addEventListener('hashchange',()=>show((parseInt(location.hash.slice(1))||1)-1));
+stage.addEventListener('click',next);
+fit();show((parseInt(location.hash.slice(1))||1)-1);
+</script>
+</body>
+</html>
