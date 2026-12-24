@@ -26,11 +26,11 @@ To make a PDF, print from the browser (Chrome: Save as PDF, background graphics 
 | 2–4 | Why a model's internals are hard to read |
 | 5–9 | Sparse autoencoders: idea, example, limits |
 | 10–11 | Activation oracles, and the gap NLAs fill |
-| 12–15 | How NLAs work and how they are trained |
-| 16–18 | Do they work? Rhyme planning and test awareness |
-| 19–23 | The auditing task |
-| 24–25 | Limitations |
-| 26–28 | Beyond language models, summary, links |
+| 12–14 | How NLAs work and how they are trained |
+| 15–17 | Do they work? Rhyme planning and test awareness |
+| 18–22 | The auditing task |
+| 23–24 | Limitations |
+| 25–27 | Beyond language models, summary, links |
 
 ## Edit
 
@@ -44,6 +44,6 @@ Orange always means SAE, blue means NLA, and grey is the baseline.
 - [Scaling Monosemanticity](https://transformer-circuits.pub/2024/scaling-monosemanticity/) (2024): the Golden Gate Bridge feature
 
 Diagrams are redrawn, and charts use the numbers printed in the paper's figures. Examples marked
-"illustrative" or "schematic" on a slide or in its notes are not real model outputs. Slide 26 is the presenter's own question.
+"illustrative" or "schematic" on a slide or in its notes are not real model outputs. Slide 25 is the presenter's own question.
 
 The embedded maths font is a subset of [Latin Modern](https://www.gust.org.pl/projects/e-foundry/latin-modern) (GUST Font License).
